@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, {AREAS,areaUrl,learningIntent,looksLikeSpam,recognizeArea,constantEqual,normalizeChat,responseFor,onMessage,replyOptions} from './worker.mjs';
+import worker, {AREAS,areaUrl,learningIntent,looksLikeSpam,recognizeArea,constantEqual,normalizeChat,responseFor,onMessage,replyOptions,offensiveText} from './worker.mjs';
 test('16 unique academic topics and usable public area links',()=>{
   assert.equal(AREAS.length,16);
   assert.equal(new Set(AREAS.map(a=>a[0])).size,16);
@@ -33,7 +33,7 @@ test('unconfigured and unauthorized admin requests fail closed',async()=>{
   let r=await worker.fetch(new Request('https://dmd.example/admin/action',{method:'POST'}),{},{});assert.equal(r.status,503);
   r=await worker.fetch(new Request('https://dmd.example/admin/action',{method:'POST',headers:{authorization:'Bearer wrong'}}),env,{});assert.equal(r.status,401);
   r=await worker.fetch(new Request('https://dmd.example/webhook/guardian',{method:'POST',headers:{'x-telegram-bot-api-secret-token':'wrong'}}),env,{});assert.equal(r.status,401);
-  r=await worker.fetch(new Request('https://dmd.example/'),env,{});assert.equal(r.status,200);assert.deepEqual(await r.json(),{service:'DMD Telegram',configured:true,release:'orientador-conversacional-2'});
+  r=await worker.fetch(new Request('https://dmd.example/'),env,{});assert.equal(r.status,200);assert.deepEqual(await r.json(),{service:'DMD Telegram',configured:true,release:'orientador-vigilancia-4'});
 });
 test('admin HTML never includes private environment values',async()=>{
   const r=await worker.fetch(new Request('https://dmd.example/admin'),env,{});
@@ -59,14 +59,15 @@ test('General no se envía como hilo explícito; un tema real conserva su identi
  assert.deepEqual(replyOptions({message_thread_id:99,is_topic_message:true}),{message_thread_id:99});
 });
 test('el Guardián deriva, Orientador responde, y no hay duplicados ni mensajes fuera del grupo',async()=>{
- const original=globalThis.fetch,calls=[],scopes=new Set();
+ const original=globalThis.fetch,calls=[],scopes=new Map();
  globalThis.fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return new Response(JSON.stringify({ok:true,result:{message_id:101,status:'member'}}),{headers:{'content-type':'application/json'}})};
  const fake={GUARDIAN_TOKEN:'mock_guardian',ORIENTADOR_TOKEN:'mock_orientador',DB:{prepare(q){return {bind(...a){return {async first(){
   if(q.startsWith('SELECT v'))return {v:'-1001234567890'};
   if(q.startsWith('SELECT area_id FROM topics'))return {area_id:'area-16'};
-  if(q.startsWith('INSERT INTO cooldowns')){if(scopes.has(a[0]))return null;scopes.add(a[0]);return {scope:a[0]}}
+  if(q.startsWith('SELECT until_ms'))return {until_ms:scopes.get(a[0])||0};
+  if(q.startsWith('INSERT INTO cooldowns')){if((scopes.get(a[0])||0)>a[2])return null;scopes.set(a[0],a[1]);return {scope:a[0]}}
   throw Error('Consulta no prevista');
- }}}}}}};
+ },async run(){if(q.startsWith('INSERT INTO cooldowns'))scopes.set(a[0],a[1]);else if(!q.startsWith('DELETE FROM cooldowns'))throw Error(q)}}}}}}};
  try {
   const m={chat:{id:-1001234567890,type:'supergroup'},from:{id:123,is_bot:false},message_id:36,is_topic_message:true,message_thread_id:16,text:'¿Qué es arquitectura?'};
   await onMessage(fake,'guardian',m);await onMessage(fake,'orientador',m);await onMessage(fake,'guardian',m);
@@ -81,5 +82,71 @@ test('el Guardián deriva, Orientador responde, y no hay duplicados ni mensajes 
   assert.ok(calls[0].body.reply_markup.inline_keyboard[0][0].url.includes('area-16'));
   assert.ok(calls[0].body.reply_markup.inline_keyboard[1][0].url.startsWith('https://wa.me/'));
   assert.equal(calls[2].body.message_thread_id,undefined);
+ }finally{globalThis.fetch=original}
+});
+
+test('lenguaje ofensivo, amenazas y términos técnicos no se confunden',()=>{
+ assert.equal(offensiveText('Eres un idiota').level,'grave');
+ assert.equal(offensiveText('Qué mierda').level,'leve');
+ assert.equal(offensiveText('Te voy a matar').level,'grave');
+ assert.equal(offensiveText('Diseñamos un cono de concreto'),null);
+ assert.equal(offensiveText('¿Qué significa idiota?'),null);
+ assert.equal(offensiveText('No estoy de acuerdo con ese cálculo'),null);
+});
+test('no interrumpe diálogo humano; acepta preguntas dirigidas, publicidad contextual muy infrecuente',async()=>{
+ const original=globalThis.fetch,calls=[],scopes=new Map();
+ globalThis.fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return new Response(JSON.stringify({ok:true,result:{message_id:101,status:'member'}}),{headers:{'content-type':'application/json'}})};
+ const fake={GUARDIAN_TOKEN:'mock_guardian',ORIENTADOR_TOKEN:'mock_orientador',DB:{prepare(q){return {bind(...a){return {async first(){
+  if(q.startsWith('SELECT v'))return {v:'-1001234567890'};
+  if(q.startsWith('SELECT area_id FROM topics'))return {area_id:'area-16'};
+  if(q.startsWith('SELECT until_ms'))return {until_ms:scopes.get(a[0])||0};
+  if(q.startsWith('INSERT INTO cooldowns')){if((scopes.get(a[0])||0)>a[2])return null;scopes.set(a[0],a[1]);return {scope:a[0]}}
+  throw Error(q);
+ },async run(){if(q.startsWith('INSERT INTO cooldowns'))scopes.set(a[0],a[1]);else throw Error(q)}}}}}}};
+ try {
+  const m={chat:{id:-1001234567890,type:'supergroup'},from:{id:123,is_bot:false},message_id:36,is_topic_message:true,message_thread_id:16,text:'¿Qué es arquitectura?'};
+  await onMessage(fake,'guardian',m);
+  await onMessage(fake,'guardian',{...m,text:'Sí, mañana revisamos el plano',reply_to_message:{from:{id:999,username:'persona'}}});
+  await onMessage(fake,'guardian',{...m,text:'¿Qué es carpintería?'});
+  assert.equal(calls.length,1);
+  await onMessage(fake,'guardian',{...m,text:'Orientador, ¿Qué es carpintería?'});
+  assert.equal(calls.length,2);
+  await onMessage(fake,'guardian',{...m,text:'Quiero un curso de arquitectura'});
+  await onMessage(fake,'guardian',{...m,text:'Quiero un curso de electricidad'});
+  assert.equal(calls.length,3);
+  assert.ok(scopes.get('quiet-promo-global')>Date.now()+86000000);
+  assert.equal(responseFor('¿Mañana llueve?',AREAS[15]),null);
+ }finally{globalThis.fetch=original}
+});
+
+test('Guardián retira abuso, protege admins, restringe reincidencia y reporta imágenes sin sanción automática',async()=>{
+ const original=globalThis.fetch,calls=[],scopes=new Map();
+ globalThis.fetch=async(url,options)=>{const method=url.split('/').at(-1),body=JSON.parse(options.body);calls.push({method,body});let result={message_id:101,status:'member'};
+  if(method==='getMe')result={id:88,username:'DMDGuardianBot'};
+  if(method==='getChatMember'&&body.user_id===88)result={status:'administrator',can_restrict_members:true};
+  if(method==='getChatMember'&&body.user_id===777)result={status:'administrator'};
+  return new Response(JSON.stringify({ok:true,result}),{headers:{'content-type':'application/json'}});
+ };
+ const fake={ADMIN_SECRET:'test-only-admin-secret-with-length-32',GUARDIAN_TOKEN:'mock_guardian',ORIENTADOR_TOKEN:'mock_orientador',DB:{prepare(q){return {bind(...a){return {async first(){
+  if(q.startsWith('SELECT v'))return {v:'-1001234567890'};
+  if(q.startsWith('SELECT area_id FROM topics'))return {area_id:'area-16'};
+  if(q.startsWith('SELECT until_ms'))return {until_ms:scopes.get(a[0])||0};
+  if(q.startsWith('INSERT INTO cooldowns')){if((scopes.get(a[0])||0)>a[2])return null;scopes.set(a[0],a[1]);return {scope:a[0]}}
+  throw Error(q);
+ },async run(){if(q.startsWith('INSERT INTO cooldowns'))scopes.set(a[0],a[1]);else if(!q.startsWith('DELETE FROM cooldowns'))throw Error(q)}}}}}}};
+ try{
+  const m={chat:{id:-1001234567890,type:'supergroup'},from:{id:123,is_bot:false},message_id:36,is_topic_message:true,message_thread_id:16,text:'Eres un idiota'};
+  for(let i=0;i<3;i++) await onMessage(fake,'guardian',{...m,message_id:36+i});
+  assert.equal(calls.filter(c=>c.method==='deleteMessage').length,3);
+  assert.equal(calls.filter(c=>c.method==='restrictChatMember').length,1);
+  assert.ok(calls.find(c=>c.method==='restrictChatMember').body.until_date>Math.floor(Date.now()/1000)+86300);
+  assert.ok(!calls.some(c=>c.method==='banChatMember'));
+  await onMessage(fake,'guardian',{...m,from:{id:777,is_bot:false},message_id:55});
+  assert.equal(calls.filter(c=>c.method==='deleteMessage').length,3);
+  const report={...m,message_id:90,text:'/reportar@DMDGuardianBot',reply_to_message:{message_id:89,photo:[{file_id:'test-image'}],from:{id:124,is_bot:false}}};
+  await onMessage(fake,'guardian',report);
+  await onMessage(fake,'guardian',report);
+  assert.equal(calls.filter(c=>c.method==='sendMessage'&&c.body.reply_parameters?.message_id===89).length,1);
+  assert.equal(calls.filter(c=>c.method==='deleteMessage').length,3);
  }finally{globalThis.fetch=original}
 });
