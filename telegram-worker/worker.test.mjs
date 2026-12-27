@@ -33,7 +33,7 @@ test('unconfigured and unauthorized admin requests fail closed',async()=>{
   let r=await worker.fetch(new Request('https://dmd.example/admin/action',{method:'POST'}),{},{});assert.equal(r.status,503);
   r=await worker.fetch(new Request('https://dmd.example/admin/action',{method:'POST',headers:{authorization:'Bearer wrong'}}),env,{});assert.equal(r.status,401);
   r=await worker.fetch(new Request('https://dmd.example/webhook/guardian',{method:'POST',headers:{'x-telegram-bot-api-secret-token':'wrong'}}),env,{});assert.equal(r.status,401);
-  r=await worker.fetch(new Request('https://dmd.example/'),env,{});assert.equal(r.status,200);assert.deepEqual(await r.json(),{service:'DMD Telegram',configured:true,release:'orientador-vigilancia-4'});
+  r=await worker.fetch(new Request('https://dmd.example/'),env,{});assert.equal(r.status,200);assert.deepEqual(await r.json(),{service:'DMD Telegram',configured:true,release:'orientador-recepcion-5'});
 });
 test('admin HTML never includes private environment values',async()=>{
   const r=await worker.fetch(new Request('https://dmd.example/admin'),env,{});
@@ -148,5 +148,33 @@ test('Guardián retira abuso, protege admins, restringe reincidencia y reporta i
   await onMessage(fake,'guardian',report);
   assert.equal(calls.filter(c=>c.method==='sendMessage'&&c.body.reply_parameters?.message_id===89).length,1);
   assert.equal(calls.filter(c=>c.method==='deleteMessage').length,3);
+ }finally{globalThis.fetch=original}
+});
+
+test('forum root is not dialogue, anonymous admin receives orientation, genuine reply stays quiet',async()=>{
+ const original=globalThis.fetch,calls=[],scopes=new Map();
+ globalThis.fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return new Response(JSON.stringify({ok:true,result:{message_id:101,status:'administrator'}}),{headers:{'content-type':'application/json'}})};
+ const fake={GUARDIAN_TOKEN:'mock_guardian',ORIENTADOR_TOKEN:'mock_orientador',DB:{prepare(q){return {bind(...a){return {async first(){
+  if(q.startsWith('SELECT v'))return {v:'-1001234567890'};
+  if(q.startsWith('SELECT area_id FROM topics'))return {area_id:'area-16'};
+  if(q.startsWith('SELECT until_ms'))return {until_ms:scopes.get(a[0])||0};
+  if(q.startsWith('INSERT INTO cooldowns')){if((scopes.get(a[0])||0)>a[2])return null;scopes.set(a[0],a[1]);return {scope:a[0]}}
+  throw Error(q);
+ },async run(){if(q.startsWith('INSERT INTO cooldowns'))scopes.set(a[0],a[1]);else throw Error(q)}}}}}}};
+ try{
+  const m={chat:{id:-1001234567890,type:'supergroup'},from:{id:123,is_bot:false},message_id:36,is_topic_message:true,message_thread_id:16,text:'¿Qué es arquitectura?'};
+  assert.equal(await onMessage(fake,'guardian',{...m,reply_to_message:{message_id:16,forum_topic_created:{name:'Arquitectura'},from:{id:88,is_bot:true}}}),'orientado');
+  assert.equal(await onMessage(fake,'guardian',{...m,text:'¿Hay alguien aquí?',reply_to_message:{message_id:16,from:{id:88,is_bot:true}}}),'orientado');
+  const anonymous={...m,from:{id:1087968824,is_bot:true},sender_chat:{id:m.chat.id,type:'supergroup'},message_thread_id:17,message_id:40,reply_to_message:{message_id:17,from:{id:88,is_bot:true}}};
+  assert.equal(await onMessage(fake,'guardian',anonymous),'orientado');
+  assert.equal(await onMessage(fake,'guardian',{...anonymous,text:'Eres un idiota'}),'contenido_no_orientado');
+  assert.equal(await onMessage(fake,'guardian',{...anonymous,sender_chat:{id:-1001234000000,type:'channel'}}),'ignorado');
+  assert.equal(await onMessage(fake,'guardian',{...m,reply_to_message:{message_id:20,from:{id:12,username:'miembro'}}}),'dialogo');
+  assert.equal(await onMessage(fake,'guardian',{...m,text:'/estado@DMDGuardianBot'}),'estado_enviado');
+  assert.equal(await onMessage(fake,'orientador',{...anonymous,text:'/estado@DMDOrientadorBot'}),'estado_enviado');
+  assert.equal(calls.length,5);
+  assert.ok(calls[0].body.reply_markup.inline_keyboard[0][0].url.includes('area-16'));
+  assert.ok(calls[3].url.endsWith('/botmock_guardian/sendMessage'));
+  assert.ok(calls[4].url.endsWith('/botmock_orientador/sendMessage'));
  }finally{globalThis.fetch=original}
 });
