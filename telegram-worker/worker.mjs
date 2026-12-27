@@ -18,10 +18,10 @@ const AREAS = [
   ["area-15","Seguridad electrónica","seguridad electronica|camaras|cctv|alarmas"],
   ["area-16","Arquitectura","arquitectura|arquitectonico|diseno arquitectonico|urbanismo"]
 ];
-const RULES = "DMD Comunidad Técnica · Normas\n1. Respeto y trato profesional.\n2. Comparte dudas y experiencias técnicas; evita publicidad ajena, estafas y mensajes repetidos.\n3. No publiques datos personales, claves, comprobantes ni materiales de pago.\n4. No compartas enlaces de acceso privado de los cursos.\n5. La formación y las recomendaciones del grupo no sustituyen la evaluación de un profesional en trabajos de riesgo.\n6. Reporta abusos a la administración. Las sanciones personales las decide un administrador humano.";
-const WELCOME = "¡Bienvenidos a DMD Comunidad Técnica!\nComunidad gratuita para oficios, construcción y tecnología. Consulta las 16 especialidades de nuestra academia, explora los cursos y solicita información. Los programas y sus precios se habilitarán conforme estén preparados.\n\n" + ACADEMIA + "\n\nPregunta al Orientador por una especialidad, usa /cursos para el catálogo y /reglas para las normas.";
+const RULES = "DMD Comunidad Técnica · Normas\n1. Respeto y trato profesional.\n2. Comparte dudas y experiencias técnicas; no se permiten insultos, amenazas, acoso, pornografía, material ofensivo, estafas ni publicidad repetitiva.\n3. No publiques datos personales, claves, comprobantes ni materiales de pago.\n4. No compartas enlaces de acceso privado de los cursos.\n5. La formación y las recomendaciones del grupo no sustituyen la evaluación de un profesional en trabajos de riesgo.\n6. Responde a un mensaje ofensivo con /reportar@DMDGuardianBot para solicitar revisión. Guardián puede retirar mensajes claramente ofensivos y, tras 3 infracciones graves, restringir temporalmente la publicación si dispone de permiso. Las expulsiones permanentes las decide la administración.";
+const WELCOME = "¡Bienvenidos a DMD Comunidad Técnica!\nComunidad gratuita para oficios, construcción y tecnología. Consulta las 16 especialidades de nuestra academia, explora los cursos y solicita información. Los programas y sus precios se habilitarán conforme estén preparados.\n\n" + ACADEMIA + "\n\nPregunta al Orientador por una especialidad, usa /cursos para el catálogo y /reglas para las normas y /reportar para avisar de contenido ofensivo.";
 
-const RELEASE="orientador-conversacional-2";
+const RELEASE="orientador-vigilancia-4";
 const WHATSAPP="https://wa.me/584142476548?text="+encodeURIComponent("Hola, DMD Academia Técnica. Quiero conocer sus cursos.");
 // Facebook: configurar únicamente cuando DMD confirme su página oficial.
 const FACEBOOK=null;
@@ -105,7 +105,7 @@ const CONCEPTS=[
 const introFor=id=>INTRO.find(a=>a[0]===id);
 const conceptFor=s=>CONCEPTS.find(c=>new RegExp("(?:^|[^a-z0-9])(?:"+c[1]+")(?:$|[^a-z0-9])","i").test(s))||null;
 function responseFor(text,topic=null,direct=false){
- const s=norm(text).replace(/@dmdorientadorbot\b/g,"").trim(), plain=s.replace(/[¿?¡!.,;:]+/g,"").trim();
+ const s=norm(text).replace(/@dmdorientadorbot\b/g,"").replace(/^(?:dmd\s+)?orientador\s*[:,]?\s*/,"").trim(), plain=s.replace(/[¿?¡!.,;:]+/g,"").trim();
  const result=(kind,text,area=null,promo=true)=>({kind,text,area,promo});
  if(!s&&direct)return result("welcome","¡Hola! Soy DMD Orientador, el asistente automático de la academia. ¿Qué oficio o tema técnico te interesa?");
  if(/\b(hay alguien|alguien (?:aqui|en linea|conectado)|esta alguien|alguien responde|me escuchan|me leen|hay gente|estas ahi|quien esta|estan ahi)\b/.test(s))return result("presence","¡Aquí estoy! 👋 Soy DMD Orientador, el asistente automático de la comunidad. Aunque no haya un administrador conectado, puedo orientarte sobre nuestros cursos. ¿Qué oficio o tema te interesa? Para conversar con una persona, también puedes contactarnos por WhatsApp.");
@@ -117,18 +117,41 @@ function responseFor(text,topic=null,direct=false){
  const question=/[¿?]|^(?:que|cual(?:es)?|como|por que|para que|donde|quien|cuanto)\b|\b(me interesa|quiero (?:saber|aprender|estudiar)|explicame|busco|necesito (?:aprender|informacion)|me gustaria|quisiera aprender)\b/.test(s);
  const c=conceptFor(s), area=recognizeArea(s)||null, short=s.split(/\s+/).length<=3;
  const a=c?introFor(c[0]):introFor(area?.[0]||topic?.[0]);
- if(a&&(question||learningIntent(s)||direct||(short&&(area||c)))){
+ const topicQuestion=topic&&/\b(que cursos|cuales cursos|cursos tienen|cursos hay|que ofrecen|que ensenan|que puedo aprender|aprender|aprendiendo|como empiezo|como empezar|como comienzo|por donde empiezo|inscripcion)\b/.test(s);
+ if(a&&((area||c)&&(question||learningIntent(s)||direct||short)||topicQuestion||direct&&topic)){
   // Solo una introducción orientativa, nunca un procedimiento técnico o un curso completo.
   return result("technical",(c?c[2]:a[1])+"\n\nEn DMD proyectamos formación en "+a[2]+". Si quieres profundizar, revisa el área en la academia o escríbenos por WhatsApp. "+HOOKS[a[0]],a[0]);
  }
  if(direct||(/\b(ayuda|orientacion|informacion)\b/.test(s)&&question)||/^¿?\s*(que es|que significa)\b/.test(s))return result("fallback","¡Con gusto intento orientarte! Soy un asistente automático con información introductoria de DMD, no un instructor en vivo. Dime la especialidad que te interesa o consulta el catálogo. Para una duda técnica concreta, un profesional de DMD puede orientarte por WhatsApp.",topic?.[0]||null);
  return null;
 }
-async function orientReply(env,m,result){
+
+// Solamente se guardan señales de ritmo por hilo, no identidades ni texto.
+// Una respuesta entre personas marca el hilo activo; dos mensajes ordinarios en
+// menos de 15 s también. Las preguntas explícitas al Orientador no elevan el ritmo.
+const chatThread=m=>m.is_topic_message&&Number(m.message_thread_id)>1?String(m.message_thread_id):"0";
+async function busy(env,m){const row=await env.DB.prepare("SELECT until_ms FROM cooldowns WHERE scope=?").bind("busy:"+chatThread(m)).first();return Number(row?.until_ms||0)>Date.now()}
+async function markBusy(env,m){const until=Date.now()+90000;await env.DB.prepare("INSERT INTO cooldowns(scope,until_ms) VALUES(?,?) ON CONFLICT(scope) DO UPDATE SET until_ms=max(cooldowns.until_ms,excluded.until_ms)").bind("busy:"+chatThread(m),until).run()}
+async function noteHumanTraffic(env,m,explicitHumanReply=false){
+ if(explicitHumanReply){await markBusy(env,m);return}
+ if(!await acquire(env,"pace:"+chatThread(m),15000))await markBusy(env,m);
+ else if(await busy(env,m))await markBusy(env,m);
+}
+async function occasionalPromo(env,m,text,topic){
+ if(!learningIntent(text))return;
+ const a=recognizeArea(text)||topic;if(!a)return;
+ // Como máximo un anuncio contextual por día en toda la comunidad y uno
+ // por especialidad cada 48 horas. No se interrumpe una respuesta a otro miembro.
+ if(!await acquire(env,"quiet-promo-global",86400000))return;
+ if(!await acquire(env,"quiet-promo:"+a[0],172800000))return;
+ await send(env,"orientador",m,"Si quieren profundizar en "+a[1]+", en DMD tenemos una ruta de formación proyectada para esta especialidad. Pueden consultar opciones y próximas aperturas en el catálogo.",areaUrl(a[0]),true);
+}
+
+async function orientReply(env,m,result,direct=false){
  const thread=m.is_topic_message&&m.message_thread_id>1?m.message_thread_id:0;
  // Límites por tipo e hilo, sin guardar el mensaje, nombre o perfil del usuario. Permitimos
  // una pregunta inmediatamente después de un saludo sin el límite publicitario anterior.
- if(!await acquire(env,"orient:"+thread+":"+result.kind,result.kind==="welcome"?20000:5000))return;
+ if(!await acquire(env,"orient:"+thread+":"+(direct?"direct:":"")+result.kind,result.kind==="welcome"?20000:direct?3000:5000))return;
  return send(env,"orientador",m,result.text,result.promo?areaUrl(result.area):null,true);
 }
 
@@ -177,6 +200,69 @@ function looksLikeSpam(text){
   const scam=/\b(ganancias garantizadas|dinero facil|duplica tu dinero|rentabilidad garantizada|inversion sin riesgo)\b/.test(s);
   return urls.length>0&&((scam&&/\b(invierte|deposito|paga|contacta|escribeme|transferencia|binance|bitcoin)\b/.test(s))||(repeated&&/\b(compra|gana|oferta|promocion|invierte)\b/.test(s)));
 }
+
+// Guardia conservadora: texto y leyendas; no presupone que una foto sin texto sea ofensiva.
+function offensiveText(value){
+ const s=norm(value);
+ if(!s)return null;
+ // No castigar citas/preguntas informativas sobre el significado de una expresión.
+ if(/^(?:¿?que significa|¿?como se dice|por favor no (?:digan|usen)|no se permite decir|ejemplo de expresion)\b/.test(s))return null;
+ if(/\b(te voy a matar|voy a matarte|te voy a golpear|te voy a reventar|te voy a partir la cara|vete a la mierda|hijo de puta|hija de puta|maldito idiota|maldita idiota|eres (?:un|una) (?:idiota|imbecil|estupido|estupida|cabron|cabrona|pendejo|pendeja)|callate (?:idiota|imbecil|estupido|estupida))\b/.test(s))return {level:"grave",reason:"insulto directo o amenaza"};
+ if(/https?:\/\/(?:www\.)?(?:pornhub\.com|xvideos\.com|xnxx\.com)(?:[\/?:#]|$)/.test(s)||/\b(?:vendo|envio|mand[ao]|comparte)\s+(?:fotos? (?:porno|desnudas?)|nudes|pornografia|videos? porno)\b/.test(s))return {level:"grave",reason:"material sexual explícito o promoción no permitida"};
+ if(/\b(mierda|carajo|coño|cono|puta|puto|imbecil|idiota|estupido|estupida|pendejo|pendeja|cabron|cabrona)\b/.test(s)){
+  // "cono" es un término válido en construcción; no sancionar diámetros o figuras ni palabras técnicas.
+  if(!/\b(mierda|carajo|coño|puta|puto|imbecil|idiota|estupido|estupida|pendejo|pendeja|cabron|cabrona)\b/.test(String(value).toLowerCase())&&!/\b(mierda|carajo|puta|puto|imbecil|idiota|estupido|estupida|pendejo|pendeja|cabron|cabrona)\b/.test(s))return null;
+  return {level:"leve",reason:"lenguaje vulgar u ofensivo"};
+ }
+ return null;
+}
+async function strikeKey(env,chatId,userId){
+ // Identificador temporal pseudónimo: no guardamos nombres, ID de Telegram ni mensajes.
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.ADMIN_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const day=new Date().toISOString().slice(0,10);
+ const v=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("DMD:strike:"+day+":"+chatId+":"+userId));
+ return Array.from(new Uint8Array(v),b=>b.toString(16).padStart(2,"0")).join("").slice(0,32);
+}
+async function handleViolation(env,m,violation){
+ const member=await api(env,"guardian","getChatMember",{chat_id:m.chat.id,user_id:m.from.id});
+ if(["creator","administrator"].includes(member.status))return false;
+ // Solo retirar el mensaje ofensivo concreto; nunca borrar el historial de un usuario.
+ await api(env,"guardian","deleteMessage",{chat_id:m.chat.id,message_id:m.message_id});
+ let detail="Se ha retirado un mensaje por "+violation.reason+". Mantengamos un entorno respetuoso y profesional. /reglas";
+ if(violation.level==="grave"){
+  // Tres infracciones graves diferenciadas durante el día UTC. Los conteos vencen,
+  // no se almacenan textos ni contenido multimedia. Dedupe del mensaje borrado.
+  const sid=await strikeKey(env,m.chat.id,m.from.id);
+  await env.DB.prepare("DELETE FROM cooldowns WHERE scope LIKE 'strike:%' AND until_ms<=?").bind(Date.now()).run();
+  let count=0;
+  for(let i=1;i<=3;i++){if(await acquire(env,"strike:"+sid+":"+i,86400000)){count=i;break}}
+  if(count===3){
+    try{
+      const me=await api(env,"guardian","getMe");
+      const perms=await api(env,"guardian","getChatMember",{chat_id:m.chat.id,user_id:me.id});
+      if(perms.can_restrict_members){
+        await api(env,"guardian","restrictChatMember",{chat_id:m.chat.id,user_id:m.from.id,permissions:{can_send_messages:false,can_send_audios:false,can_send_documents:false,can_send_photos:false,can_send_videos:false,can_send_video_notes:false,can_send_voice_notes:false,can_send_polls:false,can_send_other_messages:false,can_add_web_page_previews:false,can_change_info:false,can_invite_users:false,can_pin_messages:false,can_manage_topics:false},use_independent_chat_permissions:true,until_date:Math.floor(Date.now()/1000)+86400});
+        detail+=" Por reincidencia grave, se ha suspendido la publicación durante 24 horas. La administración revisará si corresponde una expulsión.";
+      }else detail+=" Se detectó reincidencia grave. La administración debe revisar y decidir una sanción; el bot no tiene permiso de restringir miembros.";
+    }catch{detail+=" Se detectó reincidencia grave. La administración debe comprobar si procede una sanción.";}
+  }
+ }
+ if(await acquire(env,"modnotice",30000))await send(env,"guardian",m,detail);
+ return true;
+}
+async function flagReport(env,m){
+ const target=m.reply_to_message;
+ if(!target||target.from?.is_bot||target.message_id===m.message_id){
+  if(await acquire(env,"report-help:"+chatThread(m),20000))await send(env,"guardian",m,"Para reportar un contenido ofensivo, responde al mensaje o imagen con /reportar@DMDGuardianBot. La administración lo revisará.");
+  return;
+ }
+ // El reporte no elimina ni sanciona por sí solo: impide denuncias abusivas.
+ await env.DB.prepare("DELETE FROM cooldowns WHERE scope LIKE 'report:%' AND until_ms<=?").bind(Date.now()).run();
+ if(!await acquire(env,"report:"+chatThread(m)+":"+target.message_id,86400000))return;
+ // Responder al contenido señalado, sin publicarlo nuevamente ni guardar imágenes.
+ await api(env,"guardian","sendMessage",{chat_id:m.chat.id,...replyOptions(m),text:"⚠️ Aviso de moderación: un miembro ha señalado este contenido. Administración DMD, por favor revisen el mensaje. La denuncia no implica una sanción automática.",reply_parameters:{message_id:target.message_id,allow_sending_without_reply:false},link_preview_options:{is_disabled:true}});
+}
+
 async function owner(env,m){
   if(!m.from||m.from.is_bot||m.sender_chat)return false;
   const c=await api(env,"guardian","getChatMember",{chat_id:m.chat.id,user_id:m.from.id});
@@ -187,7 +273,7 @@ async function topicArea(env,m){
   const row=await env.DB.prepare("SELECT area_id FROM topics WHERE thread_id=? AND state='ready'").bind(m.message_thread_id).first();
   return AREAS.find(a=>a[0]===row?.area_id)||null;
 }
-async function onMessage(env,bot,m){
+async function onMessage(env,bot,m,edited=false){
   if(!m?.chat||!m.from||m.from.is_bot||m.sender_chat)return;
   const text=m.text||m.caption||"", parsed=cmd(text), command=parsed?.[1]?.toLowerCase(), target=parsed?.[2]?.toLowerCase();
   if(bot==="guardian"&&command==="dmd_id"&&(!target||target===GUARDIAN)&&["group","supergroup"].includes(m.chat.type)){
@@ -198,13 +284,15 @@ async function onMessage(env,bot,m){
   if(!bound||String(m.chat.id)!==bound)return;
   // Guardián tiene acceso al chat; Orientador entrega todas las respuestas de orientación.
   // Un único receptor de mensajes ordinarios evita duplicados aunque ambos sean administradores.
-  if(bot==="guardian"&&Array.isArray(m.new_chat_members)&&m.new_chat_members.some(u=>!u.is_bot)){
+  if(!edited&&bot==="guardian"&&Array.isArray(m.new_chat_members)&&m.new_chat_members.some(u=>!u.is_bot)){
+    if(await busy(env,m))return;
     await orientReply(env,m,{kind:"welcome",text:"¡Bienvenido a DMD Comunidad Técnica! 👷 Soy DMD Orientador, el asistente automático. Aquí puedes compartir conocimientos, hacer preguntas y explorar 16 especialidades con 96 cursos proyectados. Cuéntame qué te gustaría aprender; si necesitas atención humana, escribe a DMD por WhatsApp.",area:null,promo:true});
     return;
   }
   if(!text)return;
-  if(command){
+  if(command&&!edited){
     if(bot==="guardian"&&command==="reglas"&&(!target||target===GUARDIAN))await send(env,bot,m,RULES);
+    if(bot==="guardian"&&command==="reportar"&&(!target||target===GUARDIAN))await flagReport(env,m);
     if(bot==="orientador"&&["cursos","curso","ayuda","start"].includes(command)&&(!target||target===ORIENTADOR)){
       if(!await acquire(env,"cmd:"+String(m.message_thread_id||0),8000))return;
       const area=recognizeArea(text)||await topicArea(env,m);
@@ -214,17 +302,12 @@ async function onMessage(env,bot,m){
     return;
   }
   if(bot!=="guardian")return;
-  if(looksLikeSpam(text)){
-    const member=await api(env,"guardian","getChatMember",{chat_id:m.chat.id,user_id:m.from.id});
-    if(!["creator","administrator"].includes(member.status)){
-      await api(env,"guardian","deleteMessage",{chat_id:m.chat.id,message_id:m.message_id});
-      if(await acquire(env,"modnotice",60000))await send(env,"guardian",m,"Se retiró publicidad repetitiva o una promoción financiera sospechosa. Si fue un error, consulta a la administración. /reglas");
-      return;
-    }
-  }
-  const replyTo=m.reply_to_message?.from, direct=/@dmdorientadorbot\b/i.test(text)||replyTo?.username?.toLowerCase()===ORIENTADOR;
-  // No interrumpir respuestas dirigidas a otro participante.
-  if(!direct&&(replyTo||/^\s*@[a-z0-9_]+\b/i.test(text)))return;
+  const violation=looksLikeSpam(text)?{level:"grave",reason:"publicidad repetitiva o promoción financiera sospechosa"}:offensiveText(text);
+  if(violation&&await handleViolation(env,m,violation))return;
+  if(edited)return;
+  const replyTo=m.reply_to_message?.from, direct=/@dmdorientadorbot\b|^\s*(?:dmd\s+)?orientador(?:\s|[:,])/i.test(text)||replyTo?.username?.toLowerCase()===ORIENTADOR;
+  // Las respuestas a miembros y menciones de humanos son prueba de diálogo; el bot calla.
+  if(!direct&&(replyTo||/^\s*@[a-z0-9_]+\b/i.test(text))){await noteHumanTraffic(env,m,true);return;}
   let topic=await topicArea(env,m);
   if(!topic&&direct&&replyTo?.username?.toLowerCase()===ORIENTADOR){
     for(const row of m.reply_to_message?.reply_markup?.inline_keyboard||[])for(const button of row){
@@ -232,19 +315,29 @@ async function onMessage(env,bot,m){
     }
   }
   const response=responseFor(text,topic,direct);
-  if(response)await orientReply(env,m,response);
+  if(direct){if(response)await orientReply(env,m,response,true);return;}
+  if(!response){await noteHumanTraffic(env,m);return;}
+  if(await busy(env,m)){await occasionalPromo(env,m,text,topic);return;}
+  await orientReply(env,m,response);
 }
 
 async function register(env,origin){
   const result={};
   for(const bot of Object.keys(BOT)){
     const me=await api(env,bot,"getMe");
-    await api(env,bot,"setWebhook",{url:origin+"/webhook/"+bot,secret_token:await webhookSecret(env,bot),allowed_updates:["message"],drop_pending_updates:false,max_connections:2});
-    await api(env,bot,"setMyCommands",{commands:bot==="guardian"?[{command:"reglas",description:"Normas de la comunidad"},{command:"dmd_id",description:"Identificador del grupo (propietario)"}]:[{command:"cursos",description:"Explorar el catálogo DMD"},{command:"curso",description:"Buscar formación del tema"},{command:"ayuda",description:"Orientación académica"}]});
+    await api(env,bot,"setWebhook",{url:origin+"/webhook/"+bot,secret_token:await webhookSecret(env,bot),allowed_updates:bot==="guardian"?["message","edited_message"]:["message"],drop_pending_updates:false,max_connections:2});
+    await api(env,bot,"setMyCommands",{commands:bot==="guardian"?[{command:"reglas",description:"Normas de la comunidad"},{command:"reportar",description:"Responder a un mensaje ofensivo para solicitar revisión"},{command:"dmd_id",description:"Identificador del grupo (propietario)"}]:[{command:"cursos",description:"Explorar el catálogo DMD"},{command:"curso",description:"Buscar formación del tema"},{command:"ayuda",description:"Orientación académica"}]});
     result[bot]="@"+me.username;
   }
   return result;
 }
+async function refreshRegistration(env){
+ if(await get(env,"webhook_release")===RELEASE)return;
+ if(!await acquire(env,"webhook-refresh:"+RELEASE,3600000))return;
+ await register(env,"https://dmd-telegram.misaelfuenmayor2021.workers.dev");
+ await put(env,"webhook_release",RELEASE);
+}
+
 async function bind(env,chatId){
   const requested=normalizeChat(chatId)||(/^@DMDComunidadTecnica$/i.test(String(chatId||""))?"@DMDComunidadTecnica":null);
   if(!requested)throw new Error("Usa @DMDComunidadTecnica o el identificador -100… facilitado por Guardián.");
@@ -297,7 +390,7 @@ async function welcome(env){
   return {pinned:true,message_id:msg};
 }
 const ADMIN_HTML = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DMD · Instalación Telegram</title><style>body{font:16px system-ui;background:#f2f5fa;color:#142b43;max-width:720px;margin:32px auto;padding:0 18px}main{background:white;padding:24px;border-radius:18px;box-shadow:0 8px 35px #142b4312}label{display:block;margin-top:14px}input,button{font:inherit;padding:12px;border:1px solid #c6d1df;border-radius:9px}input{box-sizing:border-box;width:100%}button{background:#0f3558;color:white;cursor:pointer;margin:8px 4px 0 0}button:disabled{opacity:.5;cursor:wait}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#eef3f8;padding:14px;border-radius:10px}small{color:#5b6b7a}</style><main><h1>DMD · Instalación Telegram</h1><p>Panel privado para registrar, vincular y supervisar los bots oficiales. No guardamos la clave en el navegador.</p><label>Clave privada de instalación <input id="secret" type="password" autocomplete="off" minlength="32"></label><button data-action="register">1. Registrar webhooks</button><label>Identificador del grupo (Guardían: /dmd_id) <input id="chat" inputmode="text" placeholder="@DMDComunidadTecnica o -100…"></label><button data-action="bind">2. Verificar y vincular</button><button data-action="topics">3. Crear 4 temas siguientes</button><button data-action="welcome">4. Fijar bienvenida</button><button data-action="status">Ver estado</button><p><small>Activa Temas en Telegram, agrega ambos bots, da a Guardián permisos de gestión de temas, eliminación y fijación. Repite la creación de temas hasta comprobar 16. Si aparece pending, verifica en Telegram antes de repetir.</small></p><pre id="output" aria-live="polite">Listo para configurar.</pre></main><script>for(const b of document.querySelectorAll('button'))b.addEventListener('click',async()=>{const out=document.getElementById('output'),secret=document.getElementById('secret').value;if(secret.length<32){out.textContent='Introduce la clave privada de instalación.';return;}const buttons=[...document.querySelectorAll('button')];buttons.forEach(x=>x.disabled=true);out.textContent='Procesando…';try{const r=await fetch('/admin/action',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+secret},body:JSON.stringify({action:b.dataset.action,chat_id:document.getElementById('chat').value.trim()})});out.textContent=JSON.stringify(await r.json(),null,2);}catch(e){out.textContent='No se pudo confirmar. Revisa el estado antes de repetir.';}finally{buttons.forEach(x=>x.disabled=false);}});</script></html>`;
-export {AREAS,areaUrl,learningIntent,looksLikeSpam,recognizeArea,constantEqual,normalizeChat,responseFor,onMessage,replyOptions};
+export {AREAS,areaUrl,learningIntent,looksLikeSpam,recognizeArea,constantEqual,normalizeChat,responseFor,onMessage,replyOptions,offensiveText};
 export default {
   async fetch(request,env,ctx){
     const url=new URL(request.url),path=url.pathname;
@@ -319,7 +412,8 @@ export default {
     try{
       const update=await request.json();
       // Accept only Telegram-verified updates. Retry-resistant actions use DB cooldowns.
-      ctx.waitUntil(onMessage(env,bot,update.message).catch(()=>{ /* Don't log raw updates, message text, tokens, or identities. */ }));
+      if(url.hostname==="dmd-telegram.misaelfuenmayor2021.workers.dev")ctx.waitUntil(refreshRegistration(env).catch(()=>{}));
+      ctx.waitUntil(onMessage(env,bot,update.message||update.edited_message,!!update.edited_message).catch(()=>{ /* Don't log raw updates, message text, tokens, or identities. */ }));
       return json({ok:true});
     }catch{return json({error:"Actualización inválida"},400);}
   }
