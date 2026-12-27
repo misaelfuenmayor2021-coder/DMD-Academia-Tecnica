@@ -35,3 +35,12 @@ Documentación oficial:
 - https://core.telegram.org/bots/features
 - https://developers.cloudflare.com/workers/get-started/dashboard/
 - https://developers.cloudflare.com/workers/platform/pricing/
+
+## Estado verificado de la instalación (27/12/2026)
+
+- Worker de producción desplegado y configurado con tres secretos cifrados; base D1 enlazada.
+- Cloudflare confirma plan Free, $0, hasta 100.000 solicitudes diarias de Workers; D1 ofrece 5 GB totales dentro de su cuota gratuita. No se contrató un plan de pago.
+- Telegram confirmó los webhooks y nombres oficiales `@DMDGuardianBot` y `@DMDOrientadorBot`, la vinculación con el grupo y los permisos necesarios.
+- 16 temas creados con estado `ready` y bienvenida fijada. Enlace comunitario desde el catálogo y enlaces directos del catálogo por especialidad verificados.
+- Piloto: falta comprobar comandos desde un mensaje real de un miembro y revisar la moderación/recomendación contextual. Renovar los dos tokens en BotFather antes de promocionar públicamente, reemplazarlos en Cloudflare y registrar de nuevo los webhooks. No se publicaron tokens ni se almacenan conversaciones en D1.
+- Los registros de invocación y las trazas del Worker están desactivados para minimizar datos retenidos. Los mensajes y el historial siguen gestionados por Telegram.
