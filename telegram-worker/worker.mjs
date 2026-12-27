@@ -21,7 +21,7 @@ const AREAS = [
 const RULES = "DMD Comunidad Técnica · Normas\n1. Respeto y trato profesional.\n2. Comparte dudas y experiencias técnicas; no se permiten insultos, amenazas, acoso, pornografía, material ofensivo, estafas ni publicidad repetitiva.\n3. No publiques datos personales, claves, comprobantes ni materiales de pago.\n4. No compartas enlaces de acceso privado de los cursos.\n5. La formación y las recomendaciones del grupo no sustituyen la evaluación de un profesional en trabajos de riesgo.\n6. Responde a un mensaje ofensivo con /reportar@DMDGuardianBot para solicitar revisión. Guardián puede retirar mensajes claramente ofensivos y, tras 3 infracciones graves, restringir temporalmente la publicación si dispone de permiso. Las expulsiones permanentes las decide la administración.";
 const WELCOME = "¡Bienvenidos a DMD Comunidad Técnica!\nComunidad gratuita para oficios, construcción y tecnología. Consulta las 16 especialidades de nuestra academia, explora los cursos y solicita información. Los programas y sus precios se habilitarán conforme estén preparados.\n\n" + ACADEMIA + "\n\nPregunta al Orientador por una especialidad, usa /cursos para el catálogo y /reglas para las normas y /reportar para avisar de contenido ofensivo.";
 
-const RELEASE="orientador-recepcion-5";
+const RELEASE="bots-independientes-6";
 const PRODUCTION="https://dmd-telegram.misaelfuenmayor2021.workers.dev";
 const WHATSAPP="https://wa.me/584142476548?text="+encodeURIComponent("Hola, DMD Academia Técnica. Quiero conocer sus cursos.");
 // Facebook: configurar únicamente cuando DMD confirme su página oficial.
@@ -93,7 +93,7 @@ const CONCEPTS=[
  ["area-11","estacion total","La estación total es un instrumento topográfico que mide ángulos y distancias para obtener posiciones."],
  ["area-11","nivelacion|niveles","La nivelación topográfica determina diferencias de altura entre puntos del terreno."],
  ["area-12","aire acondicionado|refrigeracion","Los sistemas de refrigeración y aire acondicionado transfieren calor para mantener condiciones térmicas determinadas."],
- ["area-13","inteligencia artificial|\bia\b","La inteligencia artificial utiliza sistemas informáticos para apoyar tareas como analizar datos, producir estimaciones y organizar información."],
+ ["area-13","inteligencia artificial|\\bia\\b","La inteligencia artificial utiliza sistemas informáticos para apoyar tareas como analizar datos, producir estimaciones y organizar información."],
  ["area-14","paneles solares|fotovoltaica","Los paneles fotovoltaicos convierten la luz solar en electricidad."],
  ["area-14","inversores?","Un inversor convierte corriente continua en corriente alterna de acuerdo con las características de un sistema eléctrico."],
  ["area-15","cctv|videovigilancia|camaras de seguridad","La videovigilancia utiliza cámaras y sistemas de registro o monitoreo para apoyar la seguridad de un espacio."],
@@ -292,7 +292,7 @@ async function onMessage(env,bot,m,edited=false){
   }
   const bound=await get(env,"chat_id");
   if(!bound||String(m.chat.id)!==bound)return "fuera_grupo";
-  if(!edited&&bot==="guardian"&&Array.isArray(m.new_chat_members)&&m.new_chat_members.some(u=>!u.is_bot)){
+  if(!edited&&bot==="orientador"&&Array.isArray(m.new_chat_members)&&m.new_chat_members.some(u=>!u.is_bot)){
     if(await busy(env,m))return "dialogo";
     return await orientReply(env,m,{kind:"welcome",text:"¡Bienvenido a DMD Comunidad Técnica! 👷 Soy DMD Orientador, el asistente automático. Aquí puedes compartir conocimientos, hacer preguntas y explorar 16 especialidades con 96 cursos proyectados. Cuéntame qué te gustaría aprender; si necesitas atención humana, escribe a DMD por WhatsApp.",area:null,promo:true})?"bienvenida":"limite";
   }
@@ -314,14 +314,18 @@ async function onMessage(env,bot,m,edited=false){
     }
     return "comando_otro";
   }
-  if(bot!=="guardian")return "recepcion_orientador";
-  // No se sanciona a una identidad anónima del propio grupo.
+  // Cada bot recibe mensajes directamente de Telegram; el Guardián nunca debe
+  // ser el intermediario necesario para una respuesta del Orientador.
   const violation=looksLikeSpam(text)?{level:"grave",reason:"publicidad repetitiva o promoción financiera sospechosa"}:offensiveText(text);
-  if(violation){if(!anonymous&&await handleViolation(env,m,violation))return "moderado";return "contenido_no_orientado";}
+  if(bot==="guardian"){
+    if(violation&&!anonymous&&await handleViolation(env,m,violation))return "moderado";
+    return violation?"contenido_no_orientado":"vigilado";
+  }
+  if(violation)return "contenido_no_orientado";
   if(edited)return "editado";
   const replyTo=humanReplyTo(m),direct=/@dmdorientadorbot\b|^\s*(?:dmd\s+)?orientador(?:\s|[:,])/i.test(text)||replyTo?.username?.toLowerCase()===ORIENTADOR;
   // A genuine reply to another member is dialogue, not a forum-root reply.
-  if(!direct&&(replyTo||/^\s*@[a-z0-9_]+\b/i.test(text))){await noteHumanTraffic(env,m,true);return "dialogo";}
+  if(!direct&&((replyTo&&replyTo.id!==m.from?.id)||/^\s*@[a-z0-9_]+\b/i.test(text))){await noteHumanTraffic(env,m,true);return "dialogo";}
   let topic=await topicArea(env,m);
   if(!topic&&direct&&replyTo?.username?.toLowerCase()===ORIENTADOR){
     for(const row of m.reply_to_message?.reply_markup?.inline_keyboard||[])for(const button of row){
@@ -340,7 +344,12 @@ async function processUpdate(env,bot,update){
   let outcome;
   try{outcome=await onMessage(env,bot,m,!!update.edited_message)}catch(e){outcome=errorLabel(e)}
   // Save only operational status, never message contents, IDs or identities.
-  if(outcome!=="fuera_grupo"&&outcome!=="ignorado")await put(env,"diag:last_"+bot,JSON.stringify({at:new Date().toISOString(),outcome}));
+  if(outcome!=="fuera_grupo"&&outcome!=="ignorado"){
+    const status=JSON.stringify({at:new Date().toISOString(),outcome});
+    await put(env,"diag:last_"+bot,status);
+    if(["orientado","bienvenida","estado_enviado","reglas","reporte","comando_enviado","moderado"].includes(outcome))await put(env,"diag:success_"+bot,status);
+    if(outcome==="internal"||outcome.startsWith("telegram:"))await put(env,"diag:error_"+bot,status);
+  }
 }
 async function diagnosticProbe(env){
   // One explicit D1 administrator request, atomically claimed; no public send endpoint.
