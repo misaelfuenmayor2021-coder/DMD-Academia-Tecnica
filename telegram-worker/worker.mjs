@@ -19,13 +19,125 @@ const AREAS = [
   ["area-16","Arquitectura","arquitectura|arquitectonico|diseno arquitectonico|urbanismo"]
 ];
 const RULES = "DMD Comunidad Técnica · Normas\n1. Respeto y trato profesional.\n2. Comparte dudas y experiencias técnicas; evita publicidad ajena, estafas y mensajes repetidos.\n3. No publiques datos personales, claves, comprobantes ni materiales de pago.\n4. No compartas enlaces de acceso privado de los cursos.\n5. La formación y las recomendaciones del grupo no sustituyen la evaluación de un profesional en trabajos de riesgo.\n6. Reporta abusos a la administración. Las sanciones personales las decide un administrador humano.";
-const WELCOME = "¡Bienvenidos a DMD Comunidad Técnica!\nComunidad gratuita para oficios, construcción y tecnología. Consulta las 16 especialidades de nuestra academia, explora los cursos y solicita información. Los programas y sus precios se habilitarán conforme estén preparados.\n\n" + ACADEMIA + "\n\nUsa /cursos para el catálogo y /reglas para las normas.";
+const WELCOME = "¡Bienvenidos a DMD Comunidad Técnica!\nComunidad gratuita para oficios, construcción y tecnología. Consulta las 16 especialidades de nuestra academia, explora los cursos y solicita información. Los programas y sus precios se habilitarán conforme estén preparados.\n\n" + ACADEMIA + "\n\nPregunta al Orientador por una especialidad, usa /cursos para el catálogo y /reglas para las normas.";
+
+const RELEASE="orientador-conversacional-2";
+const WHATSAPP="https://wa.me/584142476548?text="+encodeURIComponent("Hola, DMD Academia Técnica. Quiero conocer sus cursos.");
+// Facebook: configurar únicamente cuando DMD confirme su página oficial.
+const FACEBOOK=null;
+const ORIENTADOR="dmdorientadorbot", GUARDIAN="dmdguardianbot";
+const INTRO=[
+ ["area-1","La construcción reúne técnicas para ejecutar obras de manera organizada, desde el replanteo hasta los acabados.","replanteo, fundaciones, bloques, frisos, pisos y escaleras"],
+ ["area-2","La electricidad estudia la energía eléctrica y su uso seguro en circuitos e instalaciones.","fundamentos, instalaciones residenciales, tableros, iluminación y diagnóstico"],
+ ["area-3","La plomería se ocupa de las instalaciones de agua potable, desagües y saneamiento en edificaciones.","agua potable, aguas servidas, instalaciones sanitarias, fugas y bombas"],
+ ["area-4","La carpintería transforma la madera en muebles, puertas, elementos constructivos y otros productos.","muebles, puertas, cocinas, encofrados y acabados"],
+ ["area-5","Las estructuras permiten que una edificación resista las cargas previstas y mantenga su estabilidad.","planos estructurales, concreto, acero, columnas, vigas y losas"],
+ ["area-6","El dibujo técnico representa objetos y proyectos con planos, dimensiones y convenciones que permiten entenderlos y ejecutarlos.","lectura de planos, AutoCAD, SketchUp, modelado y documentación"],
+ ["area-7","La elaboración de presupuestos estima cantidades, costos y recursos para planificar y administrar una obra.","cómputos métricos, precios unitarios, presupuestos, planificación y materiales"],
+ ["area-8","La herrería transforma y ensambla metales; la soldadura une materiales mediante procedimientos especializados.","soldadura básica, corte, puertas, ventanas y estructuras metálicas"],
+ ["area-9","Los acabados protegen las superficies y mejoran la apariencia y funcionalidad de los espacios.","pintura, impermeabilización, cerámica, drywall y revestimientos"],
+ ["area-10","La seguridad industrial busca prevenir accidentes y controlar los riesgos en el trabajo.","seguridad industrial, primeros auxilios, herramientas, supervisión y emprendimiento"],
+ ["area-11","La topografía mide y representa el terreno para conocer sus dimensiones, alturas y características antes de proyectar una obra.","medición de terrenos, niveles, estación total, lectura de planos y replanteo"],
+ ["area-12","La climatización y la ventilación ayudan a controlar la temperatura y renovar el aire en los espacios.","instalación, mantenimiento, diagnóstico, ventilación y eficiencia energética"],
+ ["area-13","La inteligencia artificial puede apoyar el análisis, las estimaciones y la planificación de proyectos; los resultados requieren verificación humana.","fundamentos de IA, cálculos, presupuestos, planificación y verificación"],
+ ["area-14","La energía solar aprovecha la radiación del sol para generar energía y puede combinarse con sistemas de respaldo.","dimensionamiento, paneles, baterías, inversores y mantenimiento"],
+ ["area-15","La seguridad electrónica usa sistemas como cámaras, alarmas y control de acceso para apoyar la protección de espacios.","videovigilancia, alarmas, control de acceso, redes y mantenimiento"],
+ ["area-16","La arquitectura es la disciplina que diseña y organiza espacios y edificios, combinando funcionalidad, estética, confort y relación con el entorno.","diseño arquitectónico, distribución de espacios, fachadas, levantamiento y presentación de proyectos"]
+];
+const HOOKS={
+ "area-1":"¿Te gustaría aprender cómo se pasa de un plano a una obra real?",
+ "area-2":"¿Te interesa entender cómo se organiza una instalación eléctrica de forma segura?",
+ "area-3":"¿Te gustaría descubrir cómo se planifica la distribución del agua en una edificación?",
+ "area-4":"¿Qué te gustaría crear primero: una puerta, un mueble o una cocina?",
+ "area-5":"¿Te interesa comprender cómo un edificio distribuye sus cargas y permanece estable?",
+ "area-6":"¿Te gustaría aprender a interpretar un plano o representar tus propios proyectos?",
+ "area-7":"¿Quieres descubrir cómo estimar el costo de una obra antes de comenzarla?",
+ "area-8":"¿Te interesa aprender sobre los materiales y uniones que dan forma a las estructuras metálicas?",
+ "area-9":"¿Te gustaría dominar los acabados que protegen una obra y mejoran su apariencia?",
+ "area-10":"¿Te interesa identificar los riesgos antes de que se conviertan en accidentes?",
+ "area-11":"¿Te gustaría conocer cómo se mide un terreno antes de construir?",
+ "area-12":"¿Te interesa descubrir cómo se diseña el confort térmico de un espacio?",
+ "area-13":"¿Te gustaría aprender a usar herramientas de IA para organizar y verificar tus propios proyectos?",
+ "area-14":"¿Te interesa entender qué necesita un proyecto para aprovechar la energía solar?",
+ "area-15":"¿Te gustaría aprender a planificar sistemas de seguridad según las necesidades de un espacio?",
+ "area-16":"¿Te gustaría aprender cómo convertir las necesidades de una familia en una distribución de espacios funcional?"
+};
+const CONCEPTS=[
+ ["area-1","replanteo","El replanteo traslada al terreno la ubicación, ejes y referencias definidos en los planos."],
+ ["area-1","fundacion(?:es)?|cimientos?","Las fundaciones transmiten al terreno las cargas de una construcción; su diseño requiere evaluación técnica."],
+ ["area-1","bloques?|mamposteria|pegar bloques","La mampostería construye muros con unidades como bloques o ladrillos, unidas según las especificaciones de la obra."],
+ ["area-1","frisos?|frisar","El friso recubre un muro para protegerlo y preparar su superficie."],
+ ["area-2","circuitos?","Un circuito eléctrico es un conjunto de componentes conectados que permiten el paso de corriente en condiciones determinadas."],
+ ["area-2","tableros?(?: electricos?)?","Un tablero distribuye y protege los circuitos eléctricos de una instalación."],
+ ["area-2","iluminacion","La iluminación se planifica para lograr una luz adecuada a la actividad y a las características del espacio."],
+ ["area-3","fugas?","Una fuga es la pérdida no deseada de agua en una instalación; localizarla permite orientar su reparación."],
+ ["area-3","bombas?(?: de agua)?","Las bombas de agua permiten mover el líquido y aportar presión según las necesidades de la instalación."],
+ ["area-3","instalaciones sanitarias|aguas servidas|desagues","Las instalaciones sanitarias recogen y conducen aguas residuales de manera higiénica."],
+ ["area-4","encofrados?","Un encofrado es el molde temporal que da forma al concreto mientras adquiere resistencia."],
+ ["area-4","muebles?|ebanisteria","La fabricación de muebles combina el diseño, la selección de materiales y las técnicas de unión y acabado."],
+ ["area-5","concreto armado|hormigon armado","El concreto armado combina concreto y acero para aprovechar las propiedades estructurales de ambos materiales."],
+ ["area-5","columnas?","Una columna es un elemento estructural que transmite cargas hacia otros elementos o las fundaciones."],
+ ["area-5","vigas?","Una viga es un elemento estructural que recibe cargas y las transmite a sus apoyos."],
+ ["area-5","losas?","Una losa es un elemento estructural superficial que forma parte de pisos, cubiertas u otras superficies."],
+ ["area-6","autocad","AutoCAD es una herramienta de dibujo asistido por computadora utilizada para preparar y editar planos técnicos."],
+ ["area-6","sketchup","SketchUp es una herramienta de modelado tridimensional para representar espacios y objetos."],
+ ["area-6","lectura de planos","La lectura de planos consiste en interpretar medidas, símbolos, escalas y otras indicaciones de un proyecto."],
+ ["area-7","computos metricos|metrado","Los cómputos métricos cuantifican las partidas y materiales de una obra a partir de sus planos y especificaciones."],
+ ["area-7","precios unitarios","El análisis de precios unitarios estima el costo de ejecutar una unidad de una partida de obra."],
+ ["area-7","presupuestos?","Un presupuesto reúne las cantidades y costos estimados para desarrollar un proyecto."],
+ ["area-8","soldadura|soldar","La soldadura es un conjunto de procesos que unen materiales; exige formación y medidas de seguridad."],
+ ["area-9","impermeabilizacion","La impermeabilización protege las superficies frente a la penetración de agua y humedad."],
+ ["area-9","drywall","El drywall es un sistema de construcción liviana con placas y una estructura de soporte."],
+ ["area-10","primeros auxilios","Los primeros auxilios son las medidas iniciales de asistencia hasta que se obtenga atención adecuada."],
+ ["area-11","estacion total","La estación total es un instrumento topográfico que mide ángulos y distancias para obtener posiciones."],
+ ["area-11","nivelacion|niveles","La nivelación topográfica determina diferencias de altura entre puntos del terreno."],
+ ["area-12","aire acondicionado|refrigeracion","Los sistemas de refrigeración y aire acondicionado transfieren calor para mantener condiciones térmicas determinadas."],
+ ["area-13","inteligencia artificial|\bia\b","La inteligencia artificial utiliza sistemas informáticos para apoyar tareas como analizar datos, producir estimaciones y organizar información."],
+ ["area-14","paneles solares|fotovoltaica","Los paneles fotovoltaicos convierten la luz solar en electricidad."],
+ ["area-14","inversores?","Un inversor convierte corriente continua en corriente alterna de acuerdo con las características de un sistema eléctrico."],
+ ["area-15","cctv|videovigilancia|camaras de seguridad","La videovigilancia utiliza cámaras y sistemas de registro o monitoreo para apoyar la seguridad de un espacio."],
+ ["area-15","control de acceso","El control de acceso administra quién puede entrar a espacios o sistemas autorizados."],
+ ["area-6","bim","BIM es una metodología de trabajo que integra información y modelos digitales de una edificación para apoyar el desarrollo y coordinación de proyectos."],
+ ["area-16","distribucion de espacios","La distribución de espacios organiza las áreas de un edificio de acuerdo con usos, accesibilidad, circulación y necesidades de sus usuarios."],
+ ["area-16","fachadas?","La fachada es la cara exterior de un edificio y expresa parte de su diseño, materiales y relación con el entorno."],
+ ["area-16","diseno arquitectonico","El diseño arquitectónico define la organización, forma y función de una edificación mediante ideas, planos y representaciones."]
+];
+const introFor=id=>INTRO.find(a=>a[0]===id);
+const conceptFor=s=>CONCEPTS.find(c=>new RegExp("(?:^|[^a-z0-9])(?:"+c[1]+")(?:$|[^a-z0-9])","i").test(s))||null;
+function responseFor(text,topic=null,direct=false){
+ const s=norm(text).replace(/@dmdorientadorbot\b/g,"").trim(), plain=s.replace(/[¿?¡!.,;:]+/g,"").trim();
+ const result=(kind,text,area=null,promo=true)=>({kind,text,area,promo});
+ if(!s&&direct)return result("welcome","¡Hola! Soy DMD Orientador, el asistente automático de la academia. ¿Qué oficio o tema técnico te interesa?");
+ if(/\b(hay alguien|alguien (?:aqui|en linea|conectado)|esta alguien|alguien responde|me escuchan|me leen|hay gente|estas ahi|quien esta|estan ahi)\b/.test(s))return result("presence","¡Aquí estoy! 👋 Soy DMD Orientador, el asistente automático de la comunidad. Aunque no haya un administrador conectado, puedo orientarte sobre nuestros cursos. ¿Qué oficio o tema te interesa? Para conversar con una persona, también puedes contactarnos por WhatsApp.");
+ if(/^(?:hola(?: a todos| comunidad| a todas| buenas)?|buenas(?: tardes| noches)?|buenos dias|saludos(?: a todos)?|holaa+|hey|que tal|como estan|como estas|buen dia)(?:\s+(?:dmd|orientador))?$/.test(plain))return result("greeting","¡Hola, bienvenido a DMD! 👷 Soy tu orientador automático. Tenemos 96 cursos proyectados en 16 áreas técnicas. ¿Te gustaría aprender arquitectura, electricidad, plomería u otra especialidad?");
+ if(direct&&/^(?:muchas )?gracias(?:\s+(?:dmd|orientador|amigo))?$/.test(plain))return result("thanks","¡Con gusto! Cuenta conmigo para orientarte sobre la academia. 🙌",null,false);
+ if(/\b(whatsapp|facebook|contacto|contactar|contactarme|atencion personalizada|hablar con alguien|hablar con una persona)\b/.test(s)&&(/[¿?]|\b(como|donde|cual|quiero|numero|telefono|link|pasame|necesito)\b/.test(s)||direct))return result("contact","Puedes escribir al equipo DMD por WhatsApp para solicitar información o coordinar atención personalizada. "+(FACEBOOK?"También tienes nuestra página oficial de Facebook.":"El catálogo es nuestro punto oficial de información; el enlace de Facebook se incorporará cuando DMD lo confirme."));
+ if(/\b(precio[s]?|cuanto cuesta[n]?|cuanto vale[n]?|cuanto sale[n]?|cuanto cobran|pago[s]?|inscrib(?:ir|irme|irse|o|e|en|as|a)|inscripcion(?:es)?|comprar|matricula|certificado[s]?|diploma[s]?)\b/.test(s)&&(/[¿?]|\b(como|donde|cual|quiero|necesito|cuanto|tienen|dan)\b/.test(s)||direct))return result("commercial","La academia organiza los cursos por módulos, con precios en dólares según su complejidad. Consulta el catálogo y confirma disponibilidad, tarifas, inscripción o certificados con DMD por WhatsApp antes de pagar.");
+ if(/\b(que cursos|cuales cursos|cursos tienen|cursos hay|catalogo|que ofrecen|que ensenan|que puedo aprender|donde (?:puedo )?(?:seguir )?aprend(?:er|iendo)|como (?:puedo )?seguir aprendiendo)\b/.test(s)&&!recognizeArea(s)&&!topic)return result("catalog","¡Tenemos una propuesta de 96 cursos en 16 especialidades! Construcción, electricidad, plomería, carpintería, arquitectura, topografía, energía solar, IA y más. Los programas se irán habilitando progresivamente. ¿Qué área te gustaría explorar?");
+ const question=/[¿?]|^(?:que|cual(?:es)?|como|por que|para que|donde|quien|cuanto)\b|\b(me interesa|quiero (?:saber|aprender|estudiar)|explicame|busco|necesito (?:aprender|informacion)|me gustaria|quisiera aprender)\b/.test(s);
+ const c=conceptFor(s), area=recognizeArea(s)||null, short=s.split(/\s+/).length<=3;
+ const a=c?introFor(c[0]):introFor(area?.[0]||topic?.[0]);
+ if(a&&(question||learningIntent(s)||direct||(short&&(area||c)))){
+  // Solo una introducción orientativa, nunca un procedimiento técnico o un curso completo.
+  return result("technical",(c?c[2]:a[1])+"\n\nEn DMD proyectamos formación en "+a[2]+". Si quieres profundizar, revisa el área en la academia o escríbenos por WhatsApp. "+HOOKS[a[0]],a[0]);
+ }
+ if(direct||(/\b(ayuda|orientacion|informacion)\b/.test(s)&&question)||/^¿?\s*(que es|que significa)\b/.test(s))return result("fallback","¡Con gusto intento orientarte! Soy un asistente automático con información introductoria de DMD, no un instructor en vivo. Dime la especialidad que te interesa o consulta el catálogo. Para una duda técnica concreta, un profesional de DMD puede orientarte por WhatsApp.",topic?.[0]||null);
+ return null;
+}
+async function orientReply(env,m,result){
+ const thread=m.is_topic_message&&m.message_thread_id>1?m.message_thread_id:0;
+ // Límites por tipo e hilo, sin guardar el mensaje, nombre o perfil del usuario. Permitimos
+ // una pregunta inmediatamente después de un saludo sin el límite publicitario anterior.
+ if(!await acquire(env,"orient:"+thread+":"+result.kind,result.kind==="welcome"?20000:5000))return;
+ return send(env,"orientador",m,result.text,result.promo?areaUrl(result.area):null,true);
+}
+
 const BOT = {guardian:"GUARDIAN_TOKEN",orientador:"ORIENTADOR_TOKEN"};
 const norm = x => String(x||"").normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
 const areaUrl = id => ACADEMIA + (id ? "?area="+encodeURIComponent(id)+"#catalogo" : "#catalogo");
 const json = (data, status=200) => new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const cmd = message => /^\/([a-z_]+)(?:@([a-zA-Z0-9_]+))?(?:\s|$)/i.exec(message||"");
-const replyOptions = m => m.message_thread_id ? {message_thread_id:m.message_thread_id} : {};
+const replyOptions = m => m.is_topic_message && Number(m.message_thread_id)>1 ? {message_thread_id:m.message_thread_id} : {};
 const normalizeChat = v => /^-100\d{5,18}$/.test(String(v||"")) ? String(v) : null;
 class TelegramError extends Error { constructor(method, code, detail){super(method+" rechazado ("+String(code)+"): "+String(detail||"error").slice(0,150));this.name="TelegramError"} }
 async function api(env,bot,method,args={}){
@@ -56,7 +168,7 @@ async function get(env,k){const row=await env.DB.prepare("SELECT v FROM settings
 async function put(env,k,v){await env.DB.prepare("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k,String(v)).run();}
 async function state(env){return {chat_id:await get(env,"chat_id"),welcome:await get(env,"welcome"),topics:(await env.DB.prepare("SELECT area_id,name,state,thread_id,error FROM topics ORDER BY rowid").all()).results||[]};}
 async function acquire(env,scope,period){const now=Date.now();return !!await env.DB.prepare("INSERT INTO cooldowns(scope,until_ms) VALUES(?,?) ON CONFLICT(scope) DO UPDATE SET until_ms=excluded.until_ms WHERE cooldowns.until_ms<=? RETURNING scope").bind(scope,now+period,now).first();}
-async function send(env,bot,m,text,link=null){const p={chat_id:m.chat.id,text,...replyOptions(m),link_preview_options:{is_disabled:true},...(link?{reply_markup:{inline_keyboard:[[{text:"Explorar cursos DMD",url:link}]]}}:{})};return api(env,bot,"sendMessage",p);}
+async function send(env,bot,m,text,link=null,orientation=false){const buttons=link?[[{text:"Explorar cursos DMD",url:link}]]:[];if(orientation&&link){buttons.push([{text:"WhatsApp DMD",url:WHATSAPP}]);if(FACEBOOK)buttons.push([{text:"Facebook DMD",url:FACEBOOK}])}const p={chat_id:m.chat.id,text,...replyOptions(m),...(orientation&&m.message_id>0?{reply_parameters:{message_id:m.message_id,allow_sending_without_reply:true}}:{}),link_preview_options:{is_disabled:true},...(buttons.length?{reply_markup:{inline_keyboard:buttons}}:{})};return api(env,bot,"sendMessage",p);}
 function recognizeArea(text) {const s=norm(text);return AREAS.find(a=>new RegExp("(?:^|[^a-z0-9])(?:"+a[2]+")(?:$|[^a-z0-9])","i").test(s))||null;}
 function learningIntent(text){return /\b(curso[s]?|capacitacion|formacion|aprender|estudiar|tutorial|clases?)\b/.test(norm(text)) && /[¿?]|\b(quiero|busco|necesito|recomienda|como|donde|alguien|interesa)\b/.test(norm(text));}
 function looksLikeSpam(text){
@@ -71,26 +183,33 @@ async function owner(env,m){
   return c.status==="creator";
 }
 async function topicArea(env,m){
-  if(!m.message_thread_id)return null;
+  if(!m.is_topic_message||Number(m.message_thread_id)<=1)return null;
   const row=await env.DB.prepare("SELECT area_id FROM topics WHERE thread_id=? AND state='ready'").bind(m.message_thread_id).first();
   return AREAS.find(a=>a[0]===row?.area_id)||null;
 }
 async function onMessage(env,bot,m){
   if(!m?.chat||!m.from||m.from.is_bot||m.sender_chat)return;
-  const text=m.text||m.caption||"", command=cmd(text)?.[1]?.toLowerCase();
-  if(!text)return;
-  if(bot==="guardian"&&command==="dmd_id"&&["group","supergroup"].includes(m.chat.type)){
+  const text=m.text||m.caption||"", parsed=cmd(text), command=parsed?.[1]?.toLowerCase(), target=parsed?.[2]?.toLowerCase();
+  if(bot==="guardian"&&command==="dmd_id"&&(!target||target===GUARDIAN)&&["group","supergroup"].includes(m.chat.type)){
     if(await owner(env,m))await send(env,bot,m,"Identificador del grupo: "+m.chat.id+"\nSolo copia este número en el panel de instalación DMD. No es un token.");
     return;
   }
   const bound=await get(env,"chat_id");
-  if(!bound||String(m.chat.id)!==bound)return; // No outreach or moderation anywhere else.
+  if(!bound||String(m.chat.id)!==bound)return;
+  // Guardián tiene acceso al chat; Orientador entrega todas las respuestas de orientación.
+  // Un único receptor de mensajes ordinarios evita duplicados aunque ambos sean administradores.
+  if(bot==="guardian"&&Array.isArray(m.new_chat_members)&&m.new_chat_members.some(u=>!u.is_bot)){
+    await orientReply(env,m,{kind:"welcome",text:"¡Bienvenido a DMD Comunidad Técnica! 👷 Soy DMD Orientador, el asistente automático. Aquí puedes compartir conocimientos, hacer preguntas y explorar 16 especialidades con 96 cursos proyectados. Cuéntame qué te gustaría aprender; si necesitas atención humana, escribe a DMD por WhatsApp.",area:null,promo:true});
+    return;
+  }
+  if(!text)return;
   if(command){
-    if(bot==="guardian"&&command==="reglas")await send(env,bot,m,RULES);
-    if(bot==="orientador"&&["cursos","curso","ayuda","start"].includes(command)){
-      if(!await acquire(env,"cmd:"+String(m.message_thread_id||0),15000))return;
-      const area=await topicArea(env,m)||recognizeArea(text);
-      await send(env,bot,m,area?"Explora la formación de "+area[1]+". Consulta contenidos y apertura en la academia.":"Explora las 16 áreas y los 96 cursos proyectados de DMD Academia Técnica.",areaUrl(area?.[0]));
+    if(bot==="guardian"&&command==="reglas"&&(!target||target===GUARDIAN))await send(env,bot,m,RULES);
+    if(bot==="orientador"&&["cursos","curso","ayuda","start"].includes(command)&&(!target||target===ORIENTADOR)){
+      if(!await acquire(env,"cmd:"+String(m.message_thread_id||0),8000))return;
+      const area=recognizeArea(text)||await topicArea(env,m);
+      const a=introFor(area?.[0]);
+      await send(env,bot,m,a?a[1]+"\n\nExplora la formación en "+a[2]+". Consulta contenidos y apertura en DMD.":"¡Hola! Soy DMD Orientador. Explora las 16 áreas y los 96 cursos proyectados. Puedes preguntarme «¿Qué es la arquitectura?» o «¿Qué cursos tienen?».",areaUrl(area?.[0]),true);
     }
     return;
   }
@@ -103,14 +222,19 @@ async function onMessage(env,bot,m){
       return;
     }
   }
-  if(!learningIntent(text))return;
-  const area=recognizeArea(text)||await topicArea(env,m);
-  if(!area)return;
-  // Global and topic-specific limit: at most one contextual recommendation per 10 minutes, per topic hourly.
-  if(!await acquire(env,"promo-global",600000))return;
-  if(!await acquire(env,"promo:"+area[0],3600000))return;
-  await send(env,"orientador",m,"Puede interesarte la formación en "+area[1]+". Revisa el catálogo DMD y consulta cuándo abra la inscripción.",areaUrl(area[0]));
+  const replyTo=m.reply_to_message?.from, direct=/@dmdorientadorbot\b/i.test(text)||replyTo?.username?.toLowerCase()===ORIENTADOR;
+  // No interrumpir respuestas dirigidas a otro participante.
+  if(!direct&&(replyTo||/^\s*@[a-z0-9_]+\b/i.test(text)))return;
+  let topic=await topicArea(env,m);
+  if(!topic&&direct&&replyTo?.username?.toLowerCase()===ORIENTADOR){
+    for(const row of m.reply_to_message?.reply_markup?.inline_keyboard||[])for(const button of row){
+      try{const u=new URL(button.url);if(u.origin===new URL(ACADEMIA).origin&&u.pathname===new URL(ACADEMIA).pathname)topic=AREAS.find(a=>a[0]===u.searchParams.get("area"))||topic}catch{}
+    }
+  }
+  const response=responseFor(text,topic,direct);
+  if(response)await orientReply(env,m,response);
 }
+
 async function register(env,origin){
   const result={};
   for(const bot of Object.keys(BOT)){
@@ -173,11 +297,11 @@ async function welcome(env){
   return {pinned:true,message_id:msg};
 }
 const ADMIN_HTML = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DMD · Instalación Telegram</title><style>body{font:16px system-ui;background:#f2f5fa;color:#142b43;max-width:720px;margin:32px auto;padding:0 18px}main{background:white;padding:24px;border-radius:18px;box-shadow:0 8px 35px #142b4312}label{display:block;margin-top:14px}input,button{font:inherit;padding:12px;border:1px solid #c6d1df;border-radius:9px}input{box-sizing:border-box;width:100%}button{background:#0f3558;color:white;cursor:pointer;margin:8px 4px 0 0}button:disabled{opacity:.5;cursor:wait}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#eef3f8;padding:14px;border-radius:10px}small{color:#5b6b7a}</style><main><h1>DMD · Instalación Telegram</h1><p>Panel privado para registrar, vincular y supervisar los bots oficiales. No guardamos la clave en el navegador.</p><label>Clave privada de instalación <input id="secret" type="password" autocomplete="off" minlength="32"></label><button data-action="register">1. Registrar webhooks</button><label>Identificador del grupo (Guardían: /dmd_id) <input id="chat" inputmode="text" placeholder="@DMDComunidadTecnica o -100…"></label><button data-action="bind">2. Verificar y vincular</button><button data-action="topics">3. Crear 4 temas siguientes</button><button data-action="welcome">4. Fijar bienvenida</button><button data-action="status">Ver estado</button><p><small>Activa Temas en Telegram, agrega ambos bots, da a Guardián permisos de gestión de temas, eliminación y fijación. Repite la creación de temas hasta comprobar 16. Si aparece pending, verifica en Telegram antes de repetir.</small></p><pre id="output" aria-live="polite">Listo para configurar.</pre></main><script>for(const b of document.querySelectorAll('button'))b.addEventListener('click',async()=>{const out=document.getElementById('output'),secret=document.getElementById('secret').value;if(secret.length<32){out.textContent='Introduce la clave privada de instalación.';return;}const buttons=[...document.querySelectorAll('button')];buttons.forEach(x=>x.disabled=true);out.textContent='Procesando…';try{const r=await fetch('/admin/action',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+secret},body:JSON.stringify({action:b.dataset.action,chat_id:document.getElementById('chat').value.trim()})});out.textContent=JSON.stringify(await r.json(),null,2);}catch(e){out.textContent='No se pudo confirmar. Revisa el estado antes de repetir.';}finally{buttons.forEach(x=>x.disabled=false);}});</script></html>`;
-export {AREAS,areaUrl,learningIntent,looksLikeSpam,recognizeArea,constantEqual,normalizeChat};
+export {AREAS,areaUrl,learningIntent,looksLikeSpam,recognizeArea,constantEqual,normalizeChat,responseFor,onMessage,replyOptions};
 export default {
   async fetch(request,env,ctx){
     const url=new URL(request.url),path=url.pathname;
-    if(path==="/"&&request.method==="GET")return json({service:"DMD Telegram",configured:ready(env)});
+    if(path==="/"&&request.method==="GET")return json({service:"DMD Telegram",configured:ready(env),release:RELEASE});
     if(path==="/admin"&&request.method==="GET")return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","referrer-policy":"no-referrer","x-frame-options":"DENY","x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"}});
     if(!ready(env))return json({error:"Configuración privada pendiente."},503);
     if(path==="/admin/action"&&request.method==="POST"){
