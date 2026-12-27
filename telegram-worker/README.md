@@ -1,0 +1,37 @@
+# DMD Comunidad Técnica: Guardián + Orientador
+
+Implementación de bots oficiales para Telegram, alojados en un único Cloudflare Worker (plan Free mientras el uso permanezca dentro de sus límites). Telegram conserva las conversaciones; la aplicación no almacena mensajes, nombres ni perfiles. D1 solo guarda el identificador del grupo, los temas creados, el identificador de bienvenida y los límites de frecuencia. No se usa un modelo de IA externo. Los bots no están operativos solo por tener este código: requieren despliegue, secretos y autorización del propietario.
+
+## Permisos mínimos
+- Grupo de Telegram: el propietario activa **Temas / Topics** en el grupo.
+- Guardián: admin con administrar temas, borrar mensajes y fijar mensajes. No autorizar agregar administradores, restringir usuarios, cambiar información, administrar videollamadas o invitar personas. Telegram puede marcar ciertos permisos de administración básicos automáticamente.
+- Orientador: miembro ordinario, no admin. Mantener la privacidad predeterminada de Telegram para recibir comandos, no mensajes ordinarios. Guardián detecta exclusivamente solicitudes explícitas de aprendizaje y Orientador responde con un enlace limitado por tiempo.
+- Todo acceso se limita al grupo seleccionado. Ningún aviso privado automático a miembros. Sin expulsiones automáticas ni seguimiento de perfiles.
+
+## Alta de bots
+En Telegram oficial, @BotFather → /newbot. Crear dos bots, con nombres DMD Guardián y DMD Orientador. Sus nombres de usuario deben terminar en bot y dependerán de disponibilidad. Guardar los tokens exclusivamente como secretos del Worker, jamás en este repositorio, en el portal educativo ni en mensajes de difusión. No copiar tokens en una URL.
+
+## Despliegue
+1. Crear un Worker en Cloudflare Workers & Pages, plan Free. Pegar el módulo `worker.mjs` en el editor del Worker o desplegarlo vía Wrangler (usa el módulo como entrypoint).
+2. Crear una base D1 llamada dmd-telegram-state y enlazarla al Worker con el nombre de variable **DB**. Es una base separada de Supabase. El panel inicializa las tablas automáticamente.
+3. Dentro de Variables and Secrets del Worker, tipo **Secret**, configurar **GUARDIAN_TOKEN**, **ORIENTADOR_TOKEN** y **ADMIN_SECRET**. El último es una clave aleatoria de 32 caracteres o más, generada y guardada privadamente. No usar una contraseña compartida de la academia.
+4. En la URL workers.dev del Worker, abrir `/admin`. El panel requiere la clave privada de instalación en cada sesión. Pulsar Registrar webhooks. Verificar los dos nombres de bots.
+5. Agregar los dos bots al grupo y conceder los tres permisos a Guardián. Desde el grupo, solo su propietario envía `/dmd_id@NombreDeGuardianBot`; Guardián devuelve el identificador del grupo. Copiarlo al panel y pulsar Verificar y vincular. Si pide Temas, activarlos antes.
+6. Crear los temas en cuatro tandas de cuatro. El panel muestra el resultado; la última debe mostrar 16 registros ready. Si un tema queda pending, verificar manualmente el grupo antes de intentar recuperarlo: no se reintenta automáticamente para evitar duplicados. No borrar temas ni mensajes para corregir.
+7. Pulsar Fijar bienvenida: se publica una bienvenida con enlace al catálogo y se fija sin notificación masiva. Verificar en Telegram. Probar /reglas con Guardián y /cursos con Orientador. Probar la navegación al portal y el botón inverso a Telegram.
+
+## Reglas
+- No se promete venta abierta, certificación, contenido no preparado o atención gratuita. Enlaces públicos a áreas, no a videos ni accesos de pago.
+- Moderación automática conservadora: publicidad repetitiva con enlaces o patrones combinados de fraude. No expulsa, no intenta clasificar a los usuarios ni elimina enlaces técnicos ordinarios. No elimina publicaciones de admins.
+- Recomendaciones con reglas simples, solo cuando se pregunta por formación y coincide con una especialidad. Límite global 10 minutos, por tema 1 hora. Los comandos tienen un breve límite por hilo. No almacena el texto de conversaciones.
+- Los errores en procesamiento de un mensaje de Telegram se omiten para no registrar conversaciones; supervisión humana y pruebas reales requeridas. El panel verifica permisos y estados, pero los tests locales no pueden comprobar el servicio real hasta desplegar y vincular bots.
+- El plan Free tiene cuotas y puede cortar disponibilidad si se agotan; no se ha contratado ningún plan de pago.
+
+## Pruebas locales
+`node --test telegram-worker/worker.test.mjs`
+
+Documentación oficial:
+- https://core.telegram.org/bots/api
+- https://core.telegram.org/bots/features
+- https://developers.cloudflare.com/workers/get-started/dashboard/
+- https://developers.cloudflare.com/workers/platform/pricing/
