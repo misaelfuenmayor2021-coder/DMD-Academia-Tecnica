@@ -33,7 +33,7 @@ function row(title,meta,status){const e=elem('article',null,'entry'),h=elem('div
 function actions(e,...buttons){const a=elem('div',null,'actions');a.append(...buttons);e.append(a)}
 function money(v){return v==null?'Sin definir':'USD '+Number(v).toFixed(2)}
 function date(v){return v?new Date(v).toLocaleString('es-VE'):''}
-async function catalog(){[areas,courses,modules]=await Promise.all([api('areas?select=*&order=orden'),api('cursos?select=*&order=area_id,id'),api('modulos?select=*&order=curso_id,orden')])}
+async function catalog(){[areas,courses,modules]=await Promise.all([api('areas?select=*&order=orden'),api('cursos?select=*&order=area_id,id'),api('modulos?select=*&order=curso_id,orden')]);const order=new Map(areas.map(a=>[a.id,a.orden]));courses.sort((a,b)=>(order.get(a.area_id)||0)-(order.get(b.area_id)||0)||a.id.localeCompare(b.id,'es',{numeric:true}))}
 const areaName=id=>areas.find(x=>x.id===id)?.nombre||id;
 const courseName=id=>courses.find(x=>x.id===id)?.titulo||id;
 const modName=id=>{const m=modules.find(x=>x.id===id);return m?courseName(m.curso_id)+' · '+m.titulo:'Módulo '+String(id).slice(0,8)};
