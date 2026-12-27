@@ -5,7 +5,7 @@ Implementación de bots oficiales para Telegram, alojados en un único Cloudflar
 ## Permisos mínimos
 - Grupo de Telegram: el propietario activa **Temas / Topics** en el grupo.
 - Guardián: admin con administrar temas, borrar mensajes y fijar mensajes. No autorizar agregar administradores, restringir usuarios, cambiar información, administrar videollamadas o invitar personas. Telegram puede marcar ciertos permisos de administración básicos automáticamente.
-- Orientador: miembro ordinario, no admin. Mantener la privacidad predeterminada de Telegram para recibir comandos, no mensajes ordinarios. Guardián detecta exclusivamente solicitudes explícitas de aprendizaje y Orientador responde con un enlace limitado por tiempo.
+- Orientador: miembro ordinario, no admin. Mantener la privacidad predeterminada de Telegram para recibir comandos, no mensajes ordinarios. Guardián recibe mensajes de la comunidad y las solicitudes de orientación; Orientador responde de forma breve con información introductoria y enlaces. El modo conversacional no requiere ampliar permisos.
 - Todo acceso se limita al grupo seleccionado. Ningún aviso privado automático a miembros. Sin expulsiones automáticas ni seguimiento de perfiles.
 
 ## Alta de bots
@@ -23,7 +23,7 @@ En Telegram oficial, @BotFather → /newbot. Crear dos bots, con nombres DMD Gua
 ## Reglas
 - No se promete venta abierta, certificación, contenido no preparado o atención gratuita. Enlaces públicos a áreas, no a videos ni accesos de pago.
 - Moderación automática conservadora: publicidad repetitiva con enlaces o patrones combinados de fraude. No expulsa, no intenta clasificar a los usuarios ni elimina enlaces técnicos ordinarios. No elimina publicaciones de admins.
-- Recomendaciones con reglas simples, solo cuando se pregunta por formación y coincide con una especialidad. Límite global 10 minutos, por tema 1 hora. Los comandos tienen un breve límite por hilo. No almacena el texto de conversaciones.
+- Orientador responde saludos, preguntas de presencia, contacto, inscripción y definiciones introductorias de las 16 especialidades. Tras cada respuesta técnica, propone una pregunta motivadora y enlaces al área del catálogo y WhatsApp. Límite por tipo e hilo para no saturar; no interrumpe respuestas entre miembros. No almacena texto de conversaciones ni usa IA externa. No reemplaza los cursos ni al profesional.
 - Los errores en procesamiento de un mensaje de Telegram se omiten para no registrar conversaciones; supervisión humana y pruebas reales requeridas. El panel verifica permisos y estados, pero los tests locales no pueden comprobar el servicio real hasta desplegar y vincular bots.
 - El plan Free tiene cuotas y puede cortar disponibilidad si se agotan; no se ha contratado ningún plan de pago.
 
@@ -44,3 +44,9 @@ Documentación oficial:
 - 16 temas creados con estado `ready` y bienvenida fijada. Enlace comunitario desde el catálogo y enlaces directos del catálogo por especialidad verificados.
 - Piloto: falta comprobar comandos desde un mensaje real de un miembro y revisar la moderación/recomendación contextual. Renovar los dos tokens en BotFather antes de promocionar públicamente, reemplazarlos en Cloudflare y registrar de nuevo los webhooks. No se publicaron tokens ni se almacenan conversaciones en D1.
 - Los registros de invocación y las trazas del Worker están desactivados para minimizar datos retenidos. Los mensajes y el historial siguen gestionados por Telegram.
+
+## Orientador conversacional v2
+- Respuestas con introducciones de las 16 áreas y conceptos técnicos seleccionados; no ofrece cursos completos ni instrucciones de riesgo. Si no conoce una definición, orienta al catálogo o atención humana. En General responde preguntas y saludos claros; en un tema ofrece el área específica. El Guardián es el receptor de mensajes ordinarios para evitar respuestas dobles aunque ambos bots sean administradores. Conserva las reglas de moderación anteriores.
+- WhatsApp: se usa el número comercial ya publicado en el catálogo. Facebook queda preparado, pero no se activa sin confirmar el enlace oficial.
+- Las ventas siguen cerradas; no se promete apertura ni precios definitivos. El bot se identifica como asistente automático. No envía mensajes privados espontáneos ni almacena conversaciones.
+- Validación local: saludos, presencia, inscripción, arquitectura, conceptos, 16 temas, respuesta al tema correcto y botones de consulta; prueba simulada de Telegram/D1 sin credenciales reales. La comprobación del webhook en el grupo requiere una pregunta real de un miembro después del despliegue.
