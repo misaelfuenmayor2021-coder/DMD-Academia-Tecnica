@@ -1,0 +1,774 @@
+{
+  "version": 1,
+  "currency": "USD",
+  "areas": [
+    {
+      "id": "area-1",
+      "name": "Albañilería y construcción",
+      "courses": [
+        {
+          "id": "1-1",
+          "title": "Replanteo",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "1-2",
+          "title": "Fundaciones",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "1-3",
+          "title": "Bloques",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "1-4",
+          "title": "Frisos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "1-5",
+          "title": "Pisos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "1-6",
+          "title": "Escaleras",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-2",
+      "name": "Electricidad",
+      "courses": [
+        {
+          "id": "2-1",
+          "title": "Fundamentos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "2-2",
+          "title": "Instalaciones residenciales",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "2-3",
+          "title": "Instalaciones comerciales",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "2-4",
+          "title": "Tableros",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "2-5",
+          "title": "Iluminación",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "2-6",
+          "title": "Diagnóstico de fallas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-3",
+      "name": "Plomería",
+      "courses": [
+        {
+          "id": "3-1",
+          "title": "Agua potable",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "3-2",
+          "title": "Aguas servidas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "3-3",
+          "title": "Instalaciones sanitarias",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "3-4",
+          "title": "Fugas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "3-5",
+          "title": "Bombas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "3-6",
+          "title": "Almacenamiento",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-4",
+      "name": "Carpintería",
+      "courses": [
+        {
+          "id": "4-1",
+          "title": "Fundamentos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "4-2",
+          "title": "Muebles",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "4-3",
+          "title": "Puertas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "4-4",
+          "title": "Cocinas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "4-5",
+          "title": "Encofrados",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "4-6",
+          "title": "Acabados",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-5",
+      "name": "Estructuras",
+      "courses": [
+        {
+          "id": "5-1",
+          "title": "Planos estructurales",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "5-2",
+          "title": "Concreto",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "5-3",
+          "title": "Acero",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "5-4",
+          "title": "Columnas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "5-5",
+          "title": "Vigas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "5-6",
+          "title": "Losas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-6",
+      "name": "Dibujo técnico",
+      "courses": [
+        {
+          "id": "6-1",
+          "title": "Lectura de planos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "6-2",
+          "title": "Dibujo básico",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "6-3",
+          "title": "AutoCAD",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "6-4",
+          "title": "SketchUp",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "6-5",
+          "title": "Modelado digital",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "6-6",
+          "title": "Documentación técnica",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-7",
+      "name": "Presupuestos y administración",
+      "courses": [
+        {
+          "id": "7-1",
+          "title": "Cómputos métricos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "7-2",
+          "title": "Precios unitarios",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "7-3",
+          "title": "Presupuestos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "7-4",
+          "title": "Planificación",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "7-5",
+          "title": "Materiales",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "7-6",
+          "title": "Personal",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-8",
+      "name": "Herrería y soldadura",
+      "courses": [
+        {
+          "id": "8-1",
+          "title": "Soldadura básica",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "8-2",
+          "title": "Corte",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "8-3",
+          "title": "Puertas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "8-4",
+          "title": "Ventanas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "8-5",
+          "title": "Estructuras metálicas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "8-6",
+          "title": "Mantenimiento",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-9",
+      "name": "Acabados",
+      "courses": [
+        {
+          "id": "9-1",
+          "title": "Pintura",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "9-2",
+          "title": "Impermeabilización",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "9-3",
+          "title": "Cerámica",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "9-4",
+          "title": "Drywall",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "9-5",
+          "title": "Mantenimiento preventivo",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "9-6",
+          "title": "Revestimientos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-10",
+      "name": "Seguridad industrial y desarrollo profesional",
+      "courses": [
+        {
+          "id": "10-1",
+          "title": "Seguridad industrial",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "10-2",
+          "title": "Primeros auxilios",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "10-3",
+          "title": "Herramientas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "10-4",
+          "title": "Supervisión",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "10-5",
+          "title": "Atención al cliente",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "10-6",
+          "title": "Emprendimiento",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-11",
+      "name": "Topografía",
+      "courses": [
+        {
+          "id": "11-1",
+          "title": "Introducción",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "11-2",
+          "title": "Lectura de planos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "11-3",
+          "title": "Medición de terrenos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "11-4",
+          "title": "Niveles",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "11-5",
+          "title": "Estación total",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "11-6",
+          "title": "Replanteo topográfico",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-12",
+      "name": "Climatización y ventilación",
+      "courses": [
+        {
+          "id": "12-1",
+          "title": "Fundamentos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "12-2",
+          "title": "Instalación",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "12-3",
+          "title": "Mantenimiento",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "12-4",
+          "title": "Diagnóstico",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "12-5",
+          "title": "Ventilación y extracción",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "12-6",
+          "title": "Eficiencia energética",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-13",
+      "name": "IA aplicada a la construcción",
+      "courses": [
+        {
+          "id": "13-1",
+          "title": "Fundamentos de IA",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "13-2",
+          "title": "Cálculos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "13-3",
+          "title": "Presupuestos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "13-4",
+          "title": "Planificación",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "13-5",
+          "title": "Herramientas DMD",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "13-6",
+          "title": "Verificación de resultados",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-14",
+      "name": "Energía solar y respaldo",
+      "courses": [
+        {
+          "id": "14-1",
+          "title": "Fundamentos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "14-2",
+          "title": "Dimensionamiento",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "14-3",
+          "title": "Paneles",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "14-4",
+          "title": "Baterías",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "14-5",
+          "title": "Inversores",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "14-6",
+          "title": "Mantenimiento",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-15",
+      "name": "Seguridad electrónica",
+      "courses": [
+        {
+          "id": "15-1",
+          "title": "Fundamentos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "15-2",
+          "title": "Videovigilancia",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "15-3",
+          "title": "Alarmas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "15-4",
+          "title": "Control de acceso",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "15-5",
+          "title": "Redes",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "15-6",
+          "title": "Mantenimiento",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    },
+    {
+      "id": "area-16",
+      "name": "Arquitectura",
+      "courses": [
+        {
+          "id": "16-1",
+          "title": "Diseño arquitectónico",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "16-2",
+          "title": "Distribución de espacios",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "16-3",
+          "title": "Fachadas",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "16-4",
+          "title": "Levantamiento",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "16-5",
+          "title": "Presentación de proyectos",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        },
+        {
+          "id": "16-6",
+          "title": "Documentación arquitectónica",
+          "status": "draft",
+          "enrollmentOpen": false,
+          "modules": []
+        }
+      ]
+    }
+  ]
+}
