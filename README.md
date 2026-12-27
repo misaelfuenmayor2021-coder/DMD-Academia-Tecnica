@@ -14,3 +14,10 @@ Portal y catálogo de 96 cursos en borrador. Sin ventas activas. No almacenar cr
 
 ## Lanzamiento
 Activar GitHub Pages desde Settings > Pages, rama main, raíz. Probar navegación y catálogo. No abrir inscripciones hasta validar autenticación, permisos, pagos, contenidos y recuperación de datos. No contratar servicios de pago sin autorización.
+
+
+## Portal comercial
+- index.html: vitrina pública responsive con búsqueda, filtros, fichas individuales y 3 idiomas (interfaz y títulos iniciales). Enlace por curso: ?curso=1-1.
+- config.json: contactos comerciales públicos y enlace público de Telegram; jamás guardar datos bancarios, comprobantes o secretos aquí. Supabase URL y clave PUBLICABLE pueden configurarse para leer el catálogo público con RLS; el JSON local sirve como respaldo sin inscripciones abiertas.
+- Los artículos de catálogo son referencias proyectadas, no cursos listos para vender. Los dos contactos de WhatsApp permiten consultas. Google Meet, Zoom, comunidad y bots estarán operativos solo después de configurar sus servicios.
+- Imágenes promocionales originales generadas para DMD, de carácter ilustrativo. No representan material de cursos reales.
