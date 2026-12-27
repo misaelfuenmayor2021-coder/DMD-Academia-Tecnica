@@ -21,7 +21,8 @@ const AREAS = [
 const RULES = "DMD Comunidad Técnica · Normas\n1. Respeto y trato profesional.\n2. Comparte dudas y experiencias técnicas; no se permiten insultos, amenazas, acoso, pornografía, material ofensivo, estafas ni publicidad repetitiva.\n3. No publiques datos personales, claves, comprobantes ni materiales de pago.\n4. No compartas enlaces de acceso privado de los cursos.\n5. La formación y las recomendaciones del grupo no sustituyen la evaluación de un profesional en trabajos de riesgo.\n6. Responde a un mensaje ofensivo con /reportar@DMDGuardianBot para solicitar revisión. Guardián puede retirar mensajes claramente ofensivos y, tras 3 infracciones graves, restringir temporalmente la publicación si dispone de permiso. Las expulsiones permanentes las decide la administración.";
 const WELCOME = "¡Bienvenidos a DMD Comunidad Técnica!\nComunidad gratuita para oficios, construcción y tecnología. Consulta las 16 especialidades de nuestra academia, explora los cursos y solicita información. Los programas y sus precios se habilitarán conforme estén preparados.\n\n" + ACADEMIA + "\n\nPregunta al Orientador por una especialidad, usa /cursos para el catálogo y /reglas para las normas y /reportar para avisar de contenido ofensivo.";
 
-const RELEASE="orientador-vigilancia-4";
+const RELEASE="orientador-recepcion-5";
+const PRODUCTION="https://dmd-telegram.misaelfuenmayor2021.workers.dev";
 const WHATSAPP="https://wa.me/584142476548?text="+encodeURIComponent("Hola, DMD Academia Técnica. Quiero conocer sus cursos.");
 // Facebook: configurar únicamente cuando DMD confirme su página oficial.
 const FACEBOOK=null;
@@ -162,7 +163,7 @@ const json = (data, status=200) => new Response(JSON.stringify(data),{status,hea
 const cmd = message => /^\/([a-z_]+)(?:@([a-zA-Z0-9_]+))?(?:\s|$)/i.exec(message||"");
 const replyOptions = m => m.is_topic_message && Number(m.message_thread_id)>1 ? {message_thread_id:m.message_thread_id} : {};
 const normalizeChat = v => /^-100\d{5,18}$/.test(String(v||"")) ? String(v) : null;
-class TelegramError extends Error { constructor(method, code, detail){super(method+" rechazado ("+String(code)+"): "+String(detail||"error").slice(0,150));this.name="TelegramError"} }
+class TelegramError extends Error { constructor(method, code, detail){super(method+" rechazado ("+String(code)+"): "+String(detail||"error").slice(0,150));this.name="TelegramError";this.method=method;this.code=Number(code)||0;} }
 async function api(env,bot,method,args={}){
   const token=env[BOT[bot]];
   if(!token)throw new Error("Falta el secreto "+BOT[bot]);
@@ -273,41 +274,54 @@ async function topicArea(env,m){
   const row=await env.DB.prepare("SELECT area_id FROM topics WHERE thread_id=? AND state='ready'").bind(m.message_thread_id).first();
   return AREAS.find(a=>a[0]===row?.area_id)||null;
 }
+// Telegram may attach the forum's service/root message to an ordinary post.
+function humanReplyTo(m){
+  const r=m.reply_to_message;
+  if(!r)return null;
+  if(r.forum_topic_created||(m.is_topic_message&&Number(m.message_thread_id)>1&&Number(r.message_id)===Number(m.message_thread_id)))return null;
+  return r.from||null;
+}
 async function onMessage(env,bot,m,edited=false){
-  if(!m?.chat||!m.from||m.from.is_bot||m.sender_chat)return;
+  if(!m?.chat)return "ignorado";
+  const anonymous=m.chat.type==="supergroup"&&m.sender_chat?.id===m.chat.id;
+  if(!anonymous&&(!m.from||m.from.is_bot||m.sender_chat))return "ignorado";
   const text=m.text||m.caption||"", parsed=cmd(text), command=parsed?.[1]?.toLowerCase(), target=parsed?.[2]?.toLowerCase();
-  if(bot==="guardian"&&command==="dmd_id"&&(!target||target===GUARDIAN)&&["group","supergroup"].includes(m.chat.type)){
+  if(!anonymous&&bot==="guardian"&&command==="dmd_id"&&(!target||target===GUARDIAN)&&["group","supergroup"].includes(m.chat.type)){
     if(await owner(env,m))await send(env,bot,m,"Identificador del grupo: "+m.chat.id+"\nSolo copia este número en el panel de instalación DMD. No es un token.");
-    return;
+    return "comando";
   }
   const bound=await get(env,"chat_id");
-  if(!bound||String(m.chat.id)!==bound)return;
-  // Guardián tiene acceso al chat; Orientador entrega todas las respuestas de orientación.
-  // Un único receptor de mensajes ordinarios evita duplicados aunque ambos sean administradores.
+  if(!bound||String(m.chat.id)!==bound)return "fuera_grupo";
   if(!edited&&bot==="guardian"&&Array.isArray(m.new_chat_members)&&m.new_chat_members.some(u=>!u.is_bot)){
-    if(await busy(env,m))return;
-    await orientReply(env,m,{kind:"welcome",text:"¡Bienvenido a DMD Comunidad Técnica! 👷 Soy DMD Orientador, el asistente automático. Aquí puedes compartir conocimientos, hacer preguntas y explorar 16 especialidades con 96 cursos proyectados. Cuéntame qué te gustaría aprender; si necesitas atención humana, escribe a DMD por WhatsApp.",area:null,promo:true});
-    return;
+    if(await busy(env,m))return "dialogo";
+    return await orientReply(env,m,{kind:"welcome",text:"¡Bienvenido a DMD Comunidad Técnica! 👷 Soy DMD Orientador, el asistente automático. Aquí puedes compartir conocimientos, hacer preguntas y explorar 16 especialidades con 96 cursos proyectados. Cuéntame qué te gustaría aprender; si necesitas atención humana, escribe a DMD por WhatsApp.",area:null,promo:true})?"bienvenida":"limite";
   }
-  if(!text)return;
+  if(!text)return "sin_texto";
   if(command&&!edited){
-    if(bot==="guardian"&&command==="reglas"&&(!target||target===GUARDIAN))await send(env,bot,m,RULES);
-    if(bot==="guardian"&&command==="reportar"&&(!target||target===GUARDIAN))await flagReport(env,m);
+    if(command==="estado"&&(!target||target===(bot==="guardian"?GUARDIAN:ORIENTADOR))){
+      if(!await acquire(env,"estado:"+bot+":"+chatThread(m),3000))return "limite";
+      await send(env,bot,m,bot==="guardian"?"🛡️ DMD Guardián en línea. Recibí tu mensaje. Consulta /reglas@DMDGuardianBot o responde al contenido ofensivo con /reportar@DMDGuardianBot.":"👋 DMD Orientador en línea. Recibí tu mensaje. Pregúntame por cualquiera de las 16 áreas técnicas.",bot==="orientador"?areaUrl(null):null,bot==="orientador");
+      return "estado_enviado";
+    }
+    if(bot==="guardian"&&command==="reglas"&&(!target||target===GUARDIAN)){await send(env,bot,m,RULES);return "reglas";}
+    if(bot==="guardian"&&command==="reportar"&&(!target||target===GUARDIAN)){await flagReport(env,m);return "reporte";}
     if(bot==="orientador"&&["cursos","curso","ayuda","start"].includes(command)&&(!target||target===ORIENTADOR)){
-      if(!await acquire(env,"cmd:"+String(m.message_thread_id||0),8000))return;
+      if(!await acquire(env,"cmd:"+String(m.message_thread_id||0),8000))return "limite";
       const area=recognizeArea(text)||await topicArea(env,m);
       const a=introFor(area?.[0]);
       await send(env,bot,m,a?a[1]+"\n\nExplora la formación en "+a[2]+". Consulta contenidos y apertura en DMD.":"¡Hola! Soy DMD Orientador. Explora las 16 áreas y los 96 cursos proyectados. Puedes preguntarme «¿Qué es la arquitectura?» o «¿Qué cursos tienen?».",areaUrl(area?.[0]),true);
+      return "comando_enviado";
     }
-    return;
+    return "comando_otro";
   }
-  if(bot!=="guardian")return;
+  if(bot!=="guardian")return "recepcion_orientador";
+  // No se sanciona a una identidad anónima del propio grupo.
   const violation=looksLikeSpam(text)?{level:"grave",reason:"publicidad repetitiva o promoción financiera sospechosa"}:offensiveText(text);
-  if(violation&&await handleViolation(env,m,violation))return;
-  if(edited)return;
-  const replyTo=m.reply_to_message?.from, direct=/@dmdorientadorbot\b|^\s*(?:dmd\s+)?orientador(?:\s|[:,])/i.test(text)||replyTo?.username?.toLowerCase()===ORIENTADOR;
-  // Las respuestas a miembros y menciones de humanos son prueba de diálogo; el bot calla.
-  if(!direct&&(replyTo||/^\s*@[a-z0-9_]+\b/i.test(text))){await noteHumanTraffic(env,m,true);return;}
+  if(violation){if(!anonymous&&await handleViolation(env,m,violation))return "moderado";return "contenido_no_orientado";}
+  if(edited)return "editado";
+  const replyTo=humanReplyTo(m),direct=/@dmdorientadorbot\b|^\s*(?:dmd\s+)?orientador(?:\s|[:,])/i.test(text)||replyTo?.username?.toLowerCase()===ORIENTADOR;
+  // A genuine reply to another member is dialogue, not a forum-root reply.
+  if(!direct&&(replyTo||/^\s*@[a-z0-9_]+\b/i.test(text))){await noteHumanTraffic(env,m,true);return "dialogo";}
   let topic=await topicArea(env,m);
   if(!topic&&direct&&replyTo?.username?.toLowerCase()===ORIENTADOR){
     for(const row of m.reply_to_message?.reply_markup?.inline_keyboard||[])for(const button of row){
@@ -315,10 +329,52 @@ async function onMessage(env,bot,m,edited=false){
     }
   }
   const response=responseFor(text,topic,direct);
-  if(direct){if(response)await orientReply(env,m,response,true);return;}
-  if(!response){await noteHumanTraffic(env,m);return;}
-  if(await busy(env,m)){await occasionalPromo(env,m,text,topic);return;}
-  await orientReply(env,m,response);
+  if(direct)return response&&await orientReply(env,m,response,true)?"orientado":"limite";
+  if(!response){await noteHumanTraffic(env,m);return "sin_pregunta";}
+  if(await busy(env,m)){await occasionalPromo(env,m,text,topic);return "dialogo";}
+  return await orientReply(env,m,response)?"orientado":"limite";
+}
+function errorLabel(e){return e instanceof TelegramError?"telegram:"+e.method+":"+e.code:"internal";}
+async function processUpdate(env,bot,update){
+  const m=update.message||update.edited_message;
+  let outcome;
+  try{outcome=await onMessage(env,bot,m,!!update.edited_message)}catch(e){outcome=errorLabel(e)}
+  // Save only operational status, never message contents, IDs or identities.
+  if(outcome!=="fuera_grupo"&&outcome!=="ignorado")await put(env,"diag:last_"+bot,JSON.stringify({at:new Date().toISOString(),outcome}));
+}
+async function diagnosticProbe(env){
+  // One explicit D1 administrator request, atomically claimed; no public send endpoint.
+  const claim=await env.DB.prepare("UPDATE settings SET v='running' WHERE k='diagnostic_probe' AND v='pending' RETURNING k").first();
+  if(!claim)return;
+  try{
+    const id=await get(env,"chat_id");if(!id)throw new Error("no group");
+    try{await refreshRegistration(env)}catch(e){await put(env,"diag:registration",errorLabel(e))}
+    for(const bot of Object.keys(BOT)){
+      const diagnosis={at:new Date().toISOString()};
+      try{
+        const me=await api(env,bot,"getMe");
+        diagnosis.identity=me.username?.toLowerCase()===(bot==="guardian"?GUARDIAN:ORIENTADOR);
+        if(!diagnosis.identity)throw new Error("unexpected bot");
+        const hook=await api(env,bot,"getWebhookInfo");
+        diagnosis.webhook=hook.url===PRODUCTION+"/webhook/"+bot;
+        diagnosis.pending=Number(hook.pending_update_count)||0;
+        const member=await api(env,bot,"getChatMember",{chat_id:id,user_id:me.id});
+        diagnosis.member=member.status;
+        diagnosis.delete=!!member.can_delete_messages;
+        diagnosis.restrict=!!member.can_restrict_members;
+        diagnosis.receive_all=member.status==="administrator"||!!me.can_read_all_group_messages;
+        if(bot==="guardian"){
+          await send(env,bot,{chat:{id}},"🛡️ Prueba técnica DMD · Guardián conectado. Usa /estado@DMDGuardianBot para comprobar la recepción.");
+        }else{
+          const r=responseFor("¿Qué es la arquitectura?");
+          await send(env,bot,{chat:{id}},"👋 Prueba técnica DMD · Orientador conectado.\n\n"+r.text,areaUrl(r.area),true);
+        }
+        diagnosis.sent=true;
+      }catch(e){diagnosis.error=errorLabel(e)}
+      await put(env,"diag:"+bot,JSON.stringify(diagnosis));
+    }
+  }catch(e){await put(env,"diag:probe",errorLabel(e))}
+  finally{await put(env,"diagnostic_probe","done")}
 }
 
 async function register(env,origin){
@@ -326,7 +382,7 @@ async function register(env,origin){
   for(const bot of Object.keys(BOT)){
     const me=await api(env,bot,"getMe");
     await api(env,bot,"setWebhook",{url:origin+"/webhook/"+bot,secret_token:await webhookSecret(env,bot),allowed_updates:bot==="guardian"?["message","edited_message"]:["message"],drop_pending_updates:false,max_connections:2});
-    await api(env,bot,"setMyCommands",{commands:bot==="guardian"?[{command:"reglas",description:"Normas de la comunidad"},{command:"reportar",description:"Responder a un mensaje ofensivo para solicitar revisión"},{command:"dmd_id",description:"Identificador del grupo (propietario)"}]:[{command:"cursos",description:"Explorar el catálogo DMD"},{command:"curso",description:"Buscar formación del tema"},{command:"ayuda",description:"Orientación académica"}]});
+    await api(env,bot,"setMyCommands",{commands:bot==="guardian"?[{command:"estado",description:"Comprobar conexión del Guardián"},{command:"reglas",description:"Normas de la comunidad"},{command:"reportar",description:"Responder a un mensaje ofensivo para solicitar revisión"},{command:"dmd_id",description:"Identificador del grupo (propietario)"}]:[{command:"estado",description:"Comprobar conexión del Orientador"},{command:"cursos",description:"Explorar el catálogo DMD"},{command:"curso",description:"Buscar formación del tema"},{command:"ayuda",description:"Orientación académica"}]});
     result[bot]="@"+me.username;
   }
   return result;
@@ -394,7 +450,7 @@ export {AREAS,areaUrl,learningIntent,looksLikeSpam,recognizeArea,constantEqual,n
 export default {
   async fetch(request,env,ctx){
     const url=new URL(request.url),path=url.pathname;
-    if(path==="/"&&request.method==="GET")return json({service:"DMD Telegram",configured:ready(env),release:RELEASE});
+    if(path==="/"&&request.method==="GET"){if(ready(env)&&url.origin===PRODUCTION)ctx.waitUntil(diagnosticProbe(env).catch(()=>{}));return json({service:"DMD Telegram",configured:ready(env),release:RELEASE});}
     if(path==="/admin"&&request.method==="GET")return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","referrer-policy":"no-referrer","x-frame-options":"DENY","x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"}});
     if(!ready(env))return json({error:"Configuración privada pendiente."},503);
     if(path==="/admin/action"&&request.method==="POST"){
@@ -413,7 +469,7 @@ export default {
       const update=await request.json();
       // Accept only Telegram-verified updates. Retry-resistant actions use DB cooldowns.
       if(url.hostname==="dmd-telegram.misaelfuenmayor2021.workers.dev")ctx.waitUntil(refreshRegistration(env).catch(()=>{}));
-      ctx.waitUntil(onMessage(env,bot,update.message||update.edited_message,!!update.edited_message).catch(()=>{ /* Don't log raw updates, message text, tokens, or identities. */ }));
+      ctx.waitUntil(processUpdate(env,bot,update).catch(()=>{ /* Operational status only. */ }));
       return json({ok:true});
     }catch{return json({error:"Actualización inválida"},400);}
   }
