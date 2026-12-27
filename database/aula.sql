@@ -97,18 +97,18 @@ begin
 end $$;
 -- Solo identificadores de módulos disponibles; no se exponen rutas ni materiales.
 create or replace function dmd_private.modulos_listos() returns table(id uuid)
- language sql stable security definer set search_path='' as $
+ language sql stable security definer set search_path='' as $$
  select mo.id from public.modulos mo
  join public.cursos c on c.id=mo.curso_id join public.areas a on a.id=c.area_id
  where (select auth.uid()) is not null and a.visible and c.estado='publicado' and c.inscripciones_abiertas
  and mo.publicado and mo.precio_usd>=1 and mo.precio_usd=round(mo.precio_usd,2)
  and exists(select 1 from public.materiales m where m.modulo_id=mo.id and m.publicado)
  and exists(select 1 from public.dmd_config where id=1 and ventas_habilitadas)
- $;
+ $$;
 revoke all on function dmd_private.modulos_listos() from public,anon,authenticated;
 grant execute on function dmd_private.modulos_listos() to authenticated;
 create or replace function public.dmd_modulos_listos() returns table(id uuid)
- language sql stable security invoker set search_path='' as $select * from dmd_private.modulos_listos()$;
+ language sql stable security invoker set search_path='' as $$select * from dmd_private.modulos_listos()$$;
 revoke all on function public.dmd_modulos_listos() from public,anon,authenticated;
 grant execute on function public.dmd_modulos_listos() to authenticated;
 commit;
